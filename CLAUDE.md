@@ -1,0 +1,37 @@
+# CLAUDE.md — SoloAndLate / Code Sprint v2
+
+> Keep this file under 200 lines. Only what matters. Details live in `docs/decisions/`.
+
+## Rules (always)
+1. **No AI attribution in git**: never add Claude as co-author, never write "Generated with Claude Code" in commits or PRs.
+2. **Explain like I'm 5**: short, simple Arabic, everyday examples.
+3. **No code before brand**: no line of code until the brand identity is agreed (see decisions).
+4. **Browser = Claude in Chrome** when the user says "use the browser".
+5. **Log every decision**: a new numbered file in `docs/decisions/` + one line in its index + update "Status" below.
+6. `challenge/` is read-only: original hackathon files.
+
+## Team
+- Name: **SoloAndLate** (one person, joined late).
+
+## The challenge (short)
+AI registration assistant for the fictional "Northfield University":
+- reads a student's plan (PDF / scanned image, sometimes Arabic numerals and Arabic letter grades)
+- hides the name and student ID before any AI call (guide, Article 20)
+- suggests a 2026-2 schedule that obeys every rule in `challenge/guide/registration-guide.md`
+- answers rule questions from the guide only; if the guide has no answer → "contact the Admissions & Registration Department" (Article 19)
+
+Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GPA < 2.0 → max 12 hours and at most one course of difficulty ≥ 4; at most two courses of difficulty ≥ 4; passing a prerequisite needs D or better (F/W/I don't count); register corequisites together (course + lab); no time clash; no full section; no retaking a course passed with C or better; `80CH`/`90CH` = completed hours.
+
+## Stack (decided)
+- Web: **Next.js** in `web/` · Hosting: **Netlify** (via MCP) · DB: **Supabase** (via MCP)
+- Use subagents and the available MCPs/plugins.
+- AI provider: _not decided_
+
+## Folders
+`challenge/` originals · `web/` app · `supabase/` migrations · `ai/` prompts + evals · `data/` cleaned data · `scripts/` helpers · `docs/` decisions, notes, pitch · `media/` brand, images, video
+
+## Status
+- [x] Requirements read · [x] Folder structure · [x] Stack
+- [ ] Brand identity ← **next**
+- [ ] AI provider
+- [ ] Build
