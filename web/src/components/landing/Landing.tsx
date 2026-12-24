@@ -107,7 +107,7 @@ export default function Landing() {
               <a href="#how" className="btn btn-quiet">كيف يعمل؟</a>
               <InstallButton />
             </div>
-            <p className="text-faint text-xs mt-3">بلا اشتراك · بلا بطاقة · اسمك ورقمك لا يغادران جهازك إلى الذكاء الاصطناعي</p>
+            <p className="text-faint text-xs mt-3">مجاني · بلا بطاقة · اسمك ورقمك محميّان</p>
           </div>
           <div className="lp-hero-art">
             <Mascot mood={heroMood} size={260} />
@@ -204,9 +204,9 @@ export default function Landing() {
             <div>
               <h2 className="display lp-h2">خصوصيتك أولاً</h2>
               <ul className="mt-3 space-y-2 text-muted">
-                <li>• نخفي الاسم والرقم الجامعي قبل أي طلب للذكاء الاصطناعي (المادة 20 من الدليل).</li>
-                <li>• في الصور، نغطي منطقة الاسم والرقم قبل الإرسال.</li>
-                <li>• لا نبيع بياناتك ولا نستخدمها لأي غرض آخر.</li>
+                <li>• نخفي اسمك ورقمك الجامعي قبل الذكاء الاصطناعي.</li>
+                <li>• في الصور، نغطيهما قبل الإرسال.</li>
+                <li>• لا نبيع بياناتك.</li>
               </ul>
             </div>
           </div>
