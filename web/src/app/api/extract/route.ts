@@ -44,13 +44,25 @@ export async function POST(req: NextRequest) {
     // Match each course with the catalog; flag what does not match.
     const sem = await loadSemester();
     const byCode = new Map(sem.catalog.map((c) => [c.code, c]));
+    const VALID = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W", "I", "P", "IP", "EX"];
     const records = extracted.records.map((r) => {
       const code = r.code.replace(/[Oo]/g, "0").replace(/\D/g, "");
       const cat = byCode.get(code);
       const notes = [r.note].filter(Boolean);
+      let grade = r.grade.trim().toUpperCase();
+      let gradeUnsure = false;
+      if (grade === "A+") {
+        grade = "A";
+        gradeUnsure = true;
+        notes.push("التقدير A+ غير موجود في سلّم الدليل (المادة 15)؛ اعتبرناه A — تأكد منه");
+      } else if (!VALID.includes(grade)) {
+        notes.push(`تقدير غير مفهوم «${r.grade}» — اختر التقدير الصحيح`);
+        grade = "I";
+        gradeUnsure = true;
+      }
       if (!cat) notes.push("رقم المادة غير موجود في دليل المساقات — تأكد منه");
       else if (cat.credits !== r.credits) notes.push(`الساعات في الدليل ${cat.credits}`);
-      return { ...r, code, catalogName: cat?.name ?? null, uncertain: r.uncertain || !cat, note: notes.join(" · ") };
+      return { ...r, code, grade, catalogName: cat?.name ?? null, uncertain: r.uncertain || !cat || gradeUnsure, note: notes.join(" · ") };
     });
     return NextResponse.json({ ...extracted, records, sentToModel, model: MODEL_NAME });
   } catch (e) {

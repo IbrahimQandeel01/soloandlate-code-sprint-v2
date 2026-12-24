@@ -1,12 +1,12 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { GUIDE_MD } from "@/data/defaults";
 
 // One model for reading plans (text or image), understanding requests and answering
 // questions from the guide. The model never decides if a schedule is valid: the
 // rules engine does. Everything the student or a file says is treated as data.
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 // Free tier can answer 503 "high demand": fall back to other models with the same API.
-const FALLBACKS = [MODEL, "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"].filter((m, i, a) => a.indexOf(m) === i);
+const FALLBACKS = [MODEL, "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash"].filter((m, i, a) => a.indexOf(m) === i);
 
 function client() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -31,6 +31,8 @@ async function jsonCall<T>(system: string, parts: object[], schema: object): Pro
           responseMimeType: "application/json",
           responseJsonSchema: schema,
           temperature: 0,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          httpOptions: { timeout: 12_000 },
         },
       });
       return JSON.parse(res.text ?? "{}") as T;
@@ -38,7 +40,7 @@ async function jsonCall<T>(system: string, parts: object[], schema: object): Pro
       lastError = e;
       const msg = String(e instanceof Error ? e.message : e);
       // Only fall through on overload / rate / missing model; real errors stop here.
-      if (!/503|UNAVAILABLE|429|RESOURCE_EXHAUSTED|404|NOT_FOUND|overloaded|high demand/i.test(msg)) throw e;
+      if (!/503|UNAVAILABLE|429|RESOURCE_EXHAUSTED|404|NOT_FOUND|overloaded|high demand|timeout|abort|thinking/i.test(msg)) throw e;
     }
   }
   throw lastError;

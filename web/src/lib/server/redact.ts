@@ -11,7 +11,12 @@ const HEADER_KEYS = [
 ];
 
 // IDs like 2024-0457, 7+ digit numbers in Latin or Arabic-Indic digits next to an ID label.
-const ID_PATTERNS = [/\b\d{4}-\d{4}\b/g, /[٠-٩]{4}-[٠-٩]{4}/g];
+// Course codes are 9-10 digits; a 6-8 digit number is a student number.
+const ID_PATTERNS = [
+  /\b\d{4}-\d{4}\b/g,
+  /[٠-٩]{4}-[٠-٩]{4}/g,
+  /(?<![0-9٠-٩])[0-9٠-٩]{6,8}(?![0-9٠-٩])/g,
+];
 
 export interface RedactionResult {
   text: string;
@@ -27,6 +32,15 @@ export function redactPlanText(raw: string): RedactionResult {
     }
     return line;
   });
+  // Header block (before the first course code): keep only lines with GPA / hours / term info.
+  const firstCourse = lines.findIndex((l) => /[0-9٠-٩]{9,}/.test(l));
+  const KEEP = /(المعدل|الساعات|ساعات|الفصل|GPA|hours|term|سنة)/i;
+  for (let i = 0; i < (firstCourse === -1 ? 0 : firstCourse); i++) {
+    if (!KEEP.test(lines[i]) && !lines[i].startsWith("[REDACTED")) {
+      lines[i] = "[REDACTED: header]";
+      removedLines++;
+    }
+  }
   let text = lines.join("\n");
   for (const re of ID_PATTERNS) text = text.replace(re, "[ID]");
   return { text, removedLines };
