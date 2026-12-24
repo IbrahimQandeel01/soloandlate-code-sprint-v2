@@ -31,7 +31,7 @@ async function jsonCall<T>(system: string, parts: object[], schema: object): Pro
           responseMimeType: "application/json",
           responseJsonSchema: schema,
           temperature: 0,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          thinkingConfig: { thinkingLevel: model.includes("lite") ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW },
           httpOptions: { timeout: 12_000 },
         },
       });
@@ -156,7 +156,8 @@ export async function parseMessage(message: string, courseList: string) {
 - Soft wishes ("if you can", "إذا بتقدر", "preferably") -> preferFreeDays, never blockedDays.
 - wantCourses/avoidCourses: course codes, matched from this list: ${courseList}
 - summary_ar / summary_en: one short sentence restating what you understood, saying which constraints are hard and which are preferences.
-- Spelling variants are the same word (الإنذار = الانذار, ة = ه, ى = ي).`;
+- Spelling variants are the same word (الإنذار = الانذار, ة = ه, ى = ي).
+Example: "بدي 15 ساعة وما بدي الساعة 8 والخميس فاضي إذا بتقدر" -> intent schedule, targetHours 15, noClassesBefore "09:00", blockedDays [], preferFreeDays ["Thu"].`;
   return jsonCall<ParsedMessage>(system, [{ text: `<data>\n${message}\n</data>` }], MSG_SCHEMA);
 }
 

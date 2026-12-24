@@ -23,6 +23,17 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     return NextResponse.json({ error: `تعذّر الاتصال بالذكاء الاصطناعي: ${e instanceof Error ? e.message : e}` }, { status: 502 });
   }
+  // Safety net for the light model: a day named in the message but not captured becomes a
+  // soft preference (never a hard block), e.g. "والخميس فاضي إذا بتقدر".
+  const DAY_WORDS: [Day, RegExp][] = [
+    ["Sat", /السبت|saturday/i], ["Sun", /الأحد|الاحد|sunday/i], ["Mon", /الاثنين|الإثنين|monday/i],
+    ["Tue", /الثلاثاء|tuesday/i], ["Wed", /الأربعاء|الاربعاء|wednesday/i], ["Thu", /الخميس|thursday/i],
+  ];
+  if (parsed.intent === "schedule" && /فاضي|فارغ|فاض|بدون|free|off|empty/i.test(message)) {
+    for (const [d, re] of DAY_WORDS) {
+      if (re.test(message) && !parsed.blockedDays.includes(d) && !parsed.preferFreeDays.includes(d)) parsed.preferFreeDays.push(d);
+    }
+  }
   const lang = parsed.language;
   const status = session ? computeStatus(session.plan, data.catalog) : null;
 
