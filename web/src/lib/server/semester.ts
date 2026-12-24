@@ -7,6 +7,12 @@ import type { SemesterData } from "@/lib/types";
 // semester needs no code change. Falls back to memory locally, then to the official files.
 
 let memory: { catalog: string; timetable: string; loadedAt: string; source: string } | null = null;
+let cached: { data: SemesterData; at: number } | null = null;
+
+// Blobs must never block a request: give up after 1.5s and use what we have.
+function withTimeout<T>(p: Promise<T>, ms = 1500): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
 
 function store() {
   try {
@@ -34,11 +40,18 @@ export function buildSemester(catalogCsv: string, timetableCsv: string, source: 
 }
 
 export async function loadSemester(): Promise<SemesterData> {
+  if (cached && Date.now() - cached.at < 30_000) return cached.data;
+  const data = await loadSemesterUncached();
+  cached = { data, at: Date.now() };
+  return data;
+}
+
+async function loadSemesterUncached(): Promise<SemesterData> {
   let saved = memory;
   const s = store();
   if (s) {
     try {
-      const v = (await s.get("current", { type: "json" })) as typeof memory;
+      const v = (await withTimeout(s.get("current", { type: "json" }) as Promise<unknown>)) as typeof memory;
       if (v) saved = v;
     } catch {
       /* blobs not available locally */
@@ -59,10 +72,11 @@ export async function saveSemester(catalog: string, timetable: string, source: s
   if (!built.ok) return built;
   const record = { catalog, timetable, loadedAt, source };
   memory = record;
+  cached = { data: built.data, at: Date.now() };
   const s = store();
   if (s) {
     try {
-      await s.setJSON("current", record);
+      await withTimeout(s.setJSON("current", record), 4000);
     } catch {
       /* local dev: memory only */
     }
@@ -72,10 +86,11 @@ export async function saveSemester(catalog: string, timetable: string, source: s
 
 export async function resetSemester() {
   memory = null;
+  cached = null;
   const s = store();
   if (s) {
     try {
-      await s.delete("current");
+      await withTimeout(s.delete("current"));
     } catch {
       /* ignore */
     }
