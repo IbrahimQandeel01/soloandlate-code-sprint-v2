@@ -39,4 +39,6 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - [x] Requirements read · [x] Folder structure · [x] Stack · [x] GitHub repo
 - [x] Brand (decision 002: Nunito/Inter/Rubik + Clear Mind spacing, pastel blue #8EC5FF, mascot Cloudee) → `media/brand/tokens.css`
 - [x] Build v1 (engine + tests, extract, chat, J1 upload) · [x] README + ARCHITECTURE
-- [ ] GEMINI_API_KEY in Netlify ← user · [ ] demo rehearsal
+- [x] Live on Netlify (Git CD from main, plugin @netlify/plugin-nextjs) · [x] Gemini working (fallback: 3.5-flash-lite → 3.1-flash-lite → flash-lite-latest → 3.8-flash)
+- [x] Verified: s1001 2.87/50h, s1002 3.45/79h, report-sample 2.83/110h, s1003 image 1.45/29h probation; no ID leaks
+- [ ] Demo rehearsal (`docs/pitch/demo-script.md`) ← next
