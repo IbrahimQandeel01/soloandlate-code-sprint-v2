@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Mascot, { type Mood } from "@/components/Mascot";
+import InstallButton from "@/components/InstallButton";
 
 const NAV = [
   { href: "#how", label: "كيف يعمل" },
@@ -104,6 +105,7 @@ export default function Landing() {
             <div className="flex flex-wrap gap-3 mt-6 justify-center md:justify-start">
               <Link href="/app" className="btn">ابدأ مجاناً</Link>
               <a href="#how" className="btn btn-quiet">كيف يعمل؟</a>
+              <InstallButton />
             </div>
             <p className="text-faint text-xs mt-3">بلا اشتراك · بلا بطاقة · اسمك ورقمك لا يغادران جهازك إلى الذكاء الاصطناعي</p>
           </div>

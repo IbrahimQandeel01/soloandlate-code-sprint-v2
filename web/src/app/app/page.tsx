@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Mascot from "@/components/Mascot";
 import ImageRedactor from "@/components/ImageRedactor";
+import InstallButton from "@/components/InstallButton";
 import type { Eligibility, Schedule, Section, StudentStatus, Violation } from "@/lib/types";
 
 const GRADES = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W", "I", "P", "IP", "EX"];
@@ -101,6 +102,7 @@ export default function Home() {
         <NavItem icon="✅" label="افحص جدولاً" active={tab === "validate"} onClick={() => go("validate")} />
         <NavItem icon="⚙️" label="مسؤول التسجيل" active={tab === "admin"} onClick={() => go("admin")} />
         <div className="mt-auto flex flex-col gap-2">
+          <InstallButton className="btn btn-quiet w-full justify-center" />
           <p className="text-faint px-2 text-[11px] leading-relaxed">اقتراحات فقط، ليست تسجيلاً · <Link className="underline" href="/privacy">الخصوصية</Link></p>
           <UserCard />
         </div>

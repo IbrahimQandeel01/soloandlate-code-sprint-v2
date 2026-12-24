@@ -43,4 +43,5 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - [x] Verified: s1001 2.87/50h, s1002 3.45/79h, report-sample 2.83/110h, s1003 image 1.45/29h probation; no ID leaks
 - [x] Own login (username/email + Google GIS), landing page `/`, tool at `/app`, logo favicon, living mascot (decisions 004–005)
 - [x] Google sign-in live (client ID in Netlify, app published to production, tested by user)
+- [x] Installable PWA (decision 006)
 - [ ] Demo rehearsal (`docs/pitch/demo-script.md`) ← next

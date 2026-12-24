@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "المرشد الذكي للتسجيل · Smart Registration Advisor",
   description: "SoloAndLate — AI course registration advisor for Northfield University (fictional).",
+  appleWebApp: { capable: true, title: "المرشد الذكي", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#8EC5FF" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
