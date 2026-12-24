@@ -3,6 +3,7 @@ import { buildSchedules, computeStatus, maxHoursFor } from "@/lib/engine";
 import { answerFromGuide, parseMessage } from "@/lib/server/gemini";
 import { loadSemester } from "@/lib/server/semester";
 import { readSession } from "@/lib/server/session";
+import { friendlyAiError } from "@/lib/server/friendly-error";
 import type { Day, StudentRequest } from "@/lib/types";
 
 // J4 + Q&A. The model only understands the message; the rules engine builds and checks
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
   try {
     parsed = await parseMessage(message, courseList);
   } catch (e) {
-    return NextResponse.json({ error: `تعذّر الاتصال بالذكاء الاصطناعي: ${e instanceof Error ? e.message : e}` }, { status: 502 });
+    return NextResponse.json({ error: friendlyAiError(e, "chat") }, { status: 502 });
   }
   // Safety net for the light model: a day named in the message but not captured becomes a
   // soft preference (never a hard block), e.g. "والخميس فاضي إذا بتقدر".
@@ -44,8 +45,12 @@ export async function POST(req: NextRequest) {
     const ctx = status
       ? `GPA ${status.gpa.toFixed(2)}, completed hours ${status.completedHours}, on probation: ${status.onProbation}, max hours ${status.maxHours}`
       : "no plan uploaded";
-    const answer = await answerFromGuide(message, lang, ctx);
-    return NextResponse.json({ type: "answer", understood: parsed, answer });
+    try {
+      const answer = await answerFromGuide(message, lang, ctx);
+      return NextResponse.json({ type: "answer", understood: parsed, answer });
+    } catch (e) {
+      return NextResponse.json({ error: friendlyAiError(e, "chat") }, { status: 502 });
+    }
   }
 
   if (!session || !status) {

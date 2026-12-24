@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { extractText, getDocumentProxy } from "unpdf";
 import { extractPlanFromImage, extractPlanFromText, MODEL_NAME } from "@/lib/server/gemini";
 import { assertNoIdentity, redactPlanText } from "@/lib/server/redact";
+import { friendlyAiError } from "@/lib/server/friendly-error";
 import { loadSemester } from "@/lib/server/semester";
 
 // J2: read the plan. PDF with text -> extract text in code, redact identity lines, send text.
@@ -66,7 +67,6 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ ...extracted, records, sentToModel, model: MODEL_NAME });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `تعذّرت قراءة الملف: ${msg}` }, { status: 500 });
+    return NextResponse.json({ error: friendlyAiError(e, "extract") }, { status: 500 });
   }
 }

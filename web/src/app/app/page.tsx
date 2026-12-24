@@ -34,8 +34,14 @@ interface ChatReply {
 
 async function post<T>(url: string, body: FormData | object): Promise<T> {
   const isForm = body instanceof FormData;
-  const r = await fetch(url, { method: "POST", body: isForm ? body : JSON.stringify(body), headers: isForm ? undefined : { "content-type": "application/json" } });
-  const j = await r.json();
+  let r: Response;
+  try {
+    r = await fetch(url, { method: "POST", body: isForm ? body : JSON.stringify(body), headers: isForm ? undefined : { "content-type": "application/json" } });
+  } catch {
+    throw new Error("في مشكلة بالاتصال بالإنترنت، تأكد منه وجرّب مرة ثانية.");
+  }
+  // A server timeout returns an HTML page, not JSON: show a plain sentence instead of a parse error.
+  const j = await r.json().catch(() => ({ error: "تأخّر الرد هذه المرة، جرّب مرة ثانية بعد قليل." }));
   if (!r.ok) throw new Error(j.error || (j.errors && j.errors.join(" · ")) || r.statusText);
   return j as T;
 }
