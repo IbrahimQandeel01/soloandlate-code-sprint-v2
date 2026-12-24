@@ -146,7 +146,7 @@ export default function Home() {
               )}
               {tab === "courses" && plan && <><h1 className="display text-[28px]">المواد</h1><Courses plan={plan} /></>}
               {tab === "validate" && <><h1 className="display text-[28px]">افحص جدولاً</h1><ValidateBox /></>}
-              {tab === "admin" && admin && <><h1 className="display text-[28px]">لمسؤول التسجيل</h1><AdminPanel /></>}
+              {tab === "admin" && admin && <><h1 className="display flex items-center gap-3 text-[28px]">لوحة مسؤول التسجيل <span className="chip bg-[var(--sr-brand-ink)] text-sm text-white">🛡️ أنت المسؤول</span></h1><AdminPanel /></>}
             </div>
           </main>
         )}
@@ -169,15 +169,16 @@ function NavItem({ icon, label, active, onClick, disabled, hint, badge }: { icon
 
 function UserCard() {
   const [u, setU] = useState<{ username: string; display_name: string | null; avatar_url: string | null } | null | undefined>(undefined);
-  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((j) => setU(j.user ?? null)).catch(() => setU(null)); }, []);
+  const [adm, setAdm] = useState(false);
+  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((j) => { setU(j.user ?? null); setAdm(!!j.isAdmin); }).catch(() => setU(null)); }, []);
   if (u === undefined) return <div className="h-12" />;
   if (u === null) return <Link href="/login" className="btn w-full justify-center">تسجيل الدخول</Link>;
   const name = u.display_name || u.username;
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-white p-2 shadow-sm">
+    <div className={`flex items-center gap-3 rounded-xl bg-white p-2 shadow-sm ${adm ? "ring-2 ring-[var(--sr-brand-ink)]" : ""}`}>
       {u.avatar_url ? <img src={u.avatar_url} alt="" className="h-9 w-9 rounded-full" referrerPolicy="no-referrer" />
         : <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--sr-brand)] font-bold">{name[0]?.toUpperCase()}</span>}
-      <div className="min-w-0 flex-1 leading-tight"><div className="truncate text-sm font-semibold">{name}</div><div className="text-faint truncate text-xs" dir="ltr">@{u.username}</div></div>
+      <div className="min-w-0 flex-1 leading-tight"><div className="flex items-center gap-1 truncate text-sm font-semibold">{name}{adm && <span className="chip bg-[var(--sr-brand-ink)] px-1.5 text-[10px] text-white">مسؤول</span>}</div><div className="text-faint truncate text-xs" dir="ltr">@{u.username}</div></div>
       <button className="text-muted rounded-lg px-2 py-1 text-xs hover:bg-[var(--sr-surface)]" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/"; }}>خروج</button>
     </div>
   );
@@ -508,28 +509,79 @@ function ValidateBox() {
   );
 }
 
+function DropZone({ label, hint, file, onFile }: { label: string; hint: string; file: File | null; onFile: (f: File | null) => void }) {
+  const [over, setOver] = useState(false);
+  const ok = (f?: File) => !!f && /\.csv$/i.test(f.name);
+  return (
+    <label
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (ok(f)) onFile(f!); }}
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition ${over ? "scale-[1.02] border-[var(--sr-brand-ink)] bg-[var(--sr-brand-tint)]" : file ? "border-[#22C55E] bg-[#F0FDF4]" : "border-[var(--sr-brand)] bg-white hover:bg-[var(--sr-brand-tint)]"}`}
+    >
+      <span className="text-4xl">{over ? "📥" : file ? "✅" : "📂"}</span>
+      <b>{label}</b>
+      {file ? (
+        <span className="text-sm text-[#166534]" dir="ltr">{file.name}</span>
+      ) : (
+        <span className="text-muted text-sm">{over ? "أفلت الملف هنا" : <>اسحب ملف CSV وأفلته هنا<br />أو اضغط للاختيار</>}</span>
+      )}
+      <span className="text-faint text-xs">{hint}</span>
+      <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+    </label>
+  );
+}
+
 function AdminPanel() {
   const [info, setInfo] = useState<{ term: string; courses: number; sections: number; source: string } | null>(null);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [catalog, setCatalog] = useState<File | null>(null);
+  const [timetable, setTimetable] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
   const load = () => fetch("/api/semester").then(async (r) => setInfo(await r.json()));
   useEffect(() => { load(); }, []);
-  async function upload(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setMsg("");
+  async function upload() {
+    if (!catalog || !timetable) return;
+    setMsg(null); setLoading(true);
+    const fd = new FormData(); fd.append("catalog", catalog); fd.append("timetable", timetable);
     try {
-      const j = await post<{ courses: number; sections: number }>("/api/semester", new FormData(e.currentTarget));
-      setMsg(`✓ تم قبول الملفين: ${j.courses} مادة و${j.sections} شعبة.`); load();
-    } catch (err) { setMsg("✕ رُفض الملف: " + (err as Error).message); }
+      const j = await post<{ courses: number; sections: number }>("/api/semester", fd);
+      setMsg({ ok: true, text: `تم قبول الملفين: ${j.courses} مادة و${j.sections} شعبة.` }); load();
+    } catch (err) { setMsg({ ok: false, text: "رُفض الملف: " + (err as Error).message }); }
+    finally { setLoading(false); }
   }
   return (
-    <section className="card">
+    <section className="flex flex-col gap-5 rounded-[var(--sr-radius-3xl)] border-2 border-[var(--sr-brand-ink)] bg-[var(--sr-surface)] p-6 shadow-[0_0_0_6px_var(--sr-brand-tint)]">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--sr-brand-ink)] text-xl text-white">🛡️</span>
+        <div className="flex-1 leading-tight">
+          <b className="text-brand-ink">وضع المسؤول</b>
+          <div className="text-muted text-sm">أنت مسؤول التسجيل — التغييرات هنا تظهر لكل الطلاب.</div>
+        </div>
+        <span className="chip bg-[var(--sr-brand-ink)] text-white">Admin</span>
+      </div>
+      {info && (
+        <div className="flex flex-wrap gap-2 text-sm">
+          <span className="chip bg-white">الفصل {info.term}</span>
+          <span className="chip bg-white">{info.courses} مادة</span>
+          <span className="chip bg-white">{info.sections} شعبة</span>
+          <span className="chip bg-white">المصدر: {info.source}</span>
+        </div>
+      )}
       <p className="font-semibold">رفع بيانات الفصل</p>
-      {info && <p className="text-muted mt-2 text-sm">البيانات الحالية: الفصل {info.term} · {info.courses} مادة · {info.sections} شعبة · المصدر: {info.source}</p>}
-      <form onSubmit={upload} className="mt-3 grid gap-3 md:grid-cols-2">
-        <label className="text-sm">دليل المساقات (CSV)<input name="catalog" type="file" accept=".csv,text/csv" className="input pt-2" required /></label>
-        <label className="text-sm">جدول الفصل (CSV)<input name="timetable" type="file" accept=".csv,text/csv" className="input pt-2" required /></label>
-        <button className="btn">رفع وفحص</button>
-      </form>
-      {msg && <p className="mt-2 text-sm">{msg}</p>}
+      <div className="grid gap-4 md:grid-cols-2">
+        <DropZone label="دليل المساقات" hint="catalog.csv" file={catalog} onFile={(f) => { setCatalog(f); setMsg(null); }} />
+        <DropZone label="جدول الفصل" hint="timetable.csv" file={timetable} onFile={(f) => { setTimetable(f); setMsg(null); }} />
+      </div>
+      <button className="btn h-12 w-full justify-center self-center text-center text-base shadow-sm md:w-72" onClick={upload} disabled={!catalog || !timetable || loading}>
+        {loading ? "جارٍ الفحص…" : "⬆️ رفع وفحص"}
+      </button>
+      {!catalog || !timetable ? <p className="text-faint -mt-3 text-center text-xs">أضف الملفين أولاً</p> : null}
+      {msg && (
+        <div className={`rounded-2xl border p-4 text-sm ${msg.ok ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]" : "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"}`}>
+          {msg.ok ? "✓ " : "✕ "}{msg.text}
+        </div>
+      )}
     </section>
   );
 }
