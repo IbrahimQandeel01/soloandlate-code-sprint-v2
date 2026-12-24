@@ -8,3 +8,5 @@ out/
 Thumbs.db
 *.log
 .vercel
+.netlify
+web/.env.local

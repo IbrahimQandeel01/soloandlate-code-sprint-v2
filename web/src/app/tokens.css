@@ -1,0 +1,120 @@
+/*
+ * Smart Registration Advisor tokens. Neutrals, type, spacing and radius copied from Clear Mind (brand/tokens.css); brand color = pastel blue (decision 002).
+ * Fonts (Google Fonts): Nunito 900, Inter 400/500/600, Rubik 400/500/700/800.
+ */
+
+
+:root {
+  /* Color: neutrals */
+  --sr-text: #0a0a0a;
+  --sr-text-secondary: #737373;
+  --sr-text-tertiary: #a3a3a3;
+  --sr-text-inverse: #ffffff;
+  --sr-bg: #ffffff;
+  --sr-surface: #f5f5f7;
+  --sr-surface-quiet: rgba(0, 0, 0, 0.06);
+  --sr-primary: #111111;
+  --sr-primary-chip: #2e2e2e;
+  --sr-inverse-bg: #111111;
+  --sr-border: #d4d4d4;
+  --sr-hairline: rgba(0, 0, 0, 0.05);
+
+  /* Color: accents (icons and illustrations only) */
+  --sr-violet: #8b5cf6;
+  --sr-indigo: #6366f1;
+  --sr-sky: #0ea5e9;
+  --sr-teal: #0d9488;
+  --sr-green: #16a34a;
+  --sr-lime: #65a30d;
+  --sr-amber: #f59e0b;
+  --sr-orange: #f97316;
+  --sr-red: #ef4444;
+  --sr-pink: #ec4899;
+
+  /* Color: brand (pastel blue, decision 002) */
+  --sr-brand: #8ec5ff;
+  --sr-brand-tint: #eaf4ff;
+  --sr-brand-ink: #1f5fa6;
+  --sr-mascot-body: #8ec5ff;
+
+  /* Color: status */
+  --sr-success: #22c55e;
+  --sr-warning: #f97316;
+  --sr-highlight: #f5c542;
+  --sr-highlight-tint: #fff8e6;
+  --sr-highlight-ink: #826209;
+  --sr-danger: #ef4444;
+
+  /* Fonts: Latin first, Arabic falls back to Rubik automatically */
+  --sr-font-display: "Nunito", "Rubik", system-ui, sans-serif;
+  --sr-font-body: "Inter", "Rubik", system-ui, sans-serif;
+  --sr-font-arabic: "Rubik", system-ui, sans-serif;
+
+  /* Type scale (Latin) */
+  --sr-display-size: 48px;
+  --sr-display-line: 50px;
+  --sr-display-weight: 900;
+  --sr-display-tracking: -0.045em;
+
+  --sr-lead-size: 16px;
+  --sr-lead-line: 1.625;
+  --sr-lead-weight: 400;
+
+  --sr-body-size: 15px;
+  --sr-body-line: 1.625;
+  --sr-body-weight: 500;
+  --sr-body-tracking: -0.03em;
+
+  --sr-label-size: 15px;
+  --sr-label-line: 1.45;
+  --sr-label-weight: 600;
+  --sr-label-tracking: -0.03em;
+
+  --sr-button-size: 16px;
+  --sr-button-weight: 600;
+
+  --sr-caption-size: 12px;
+  --sr-caption-line: 1.45;
+  --sr-caption-weight: 500;
+
+  /* Arabic overrides: no tracking, taller lines */
+  --sr-ar-display-weight: 800;
+  --sr-ar-display-line: 1.3;
+  --sr-ar-body-line: 1.8;
+
+  /* Spacing */
+  --sr-space-1: 4px;
+  --sr-space-2: 8px;
+  --sr-space-3: 12px;
+  --sr-space-4: 16px;
+  --sr-space-5: 20px;
+  --sr-space-6: 24px;
+  --sr-space-7: 28px;
+  --sr-space-8: 32px;
+  --sr-space-9: 64px;
+  --sr-space-10: 88px;
+  --sr-space-11: 96px;
+  --sr-page-top: 136px;
+  --sr-page-bottom: 112px;
+  --sr-content-width: 576px;
+
+  /* Radius */
+  --sr-radius-xs: 7px;
+  --sr-radius-sm: 10px;
+  --sr-radius-md: 12px;
+  --sr-radius-lg: 14px;
+  --sr-radius-xl: 18px;
+  --sr-radius-2xl: 22px;
+  --sr-radius-3xl: 24px;
+  --sr-radius-tile: 22%;
+  --sr-radius-pill: 999px;
+
+  /* Elevation (used sparingly; most surfaces are flat) */
+  --sr-ring: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+  --sr-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.05);
+
+  /* Controls */
+  --sr-control-height: 48px;
+  --sr-input-height: 44px;
+  --sr-icon-tile: 44px;
+}
