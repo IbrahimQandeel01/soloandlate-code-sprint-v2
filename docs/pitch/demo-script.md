@@ -1,4 +1,4 @@
-# Demo script (4 min): https://soloandlate-advisor.netlify.app
+# Demo script (4 min): https://registration-advisor.netlify.app
 
 1. **(0:00) Idea**: "The AI understands, the code decides." Cloudee is the advisor. The 9 rules live in a tested TypeScript engine, not in the model.
 2. **(0:30) Upload a plan**: `challenge/plans/s1003-plan.png` (image). Show the black band over the name, then **send**. Open "What exactly reached the AI?" (S4). Fix one grade in the table, then **Confirm** (J2).

@@ -13,7 +13,13 @@ const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${Str
 
 interface Row { code: string; name: string; catalogName?: string | null; credits: number; grade: string; term: string; uncertain: boolean; note: string }
 interface PlanSummary { id: string; status: StudentStatus; eligibility: Eligibility[]; statedGpa?: number; statedHours?: number; term: string }
-interface ChatMsg { role: "me" | "bot"; text?: string; data?: ChatReply }
+interface ChatMsg { role: "me" | "bot"; text?: string; file?: string; data?: ChatReply }
+interface Upload {
+  file: File | null; rows: Row[] | null; sent: { kind: string; preview: string } | null; busy: boolean; origin: "plan" | "chat";
+  setRows: (r: Row[]) => void; pick: (f: File | null, from: "plan" | "chat") => void; extract: (f: File | Blob, name: string, redacted: boolean) => void;
+  confirm: () => Promise<PlanSummary | null>; cancel: () => void;
+}
+const isPlanFile = (f?: File | null) => !!f && (/\.(pdf|png|jpe?g|webp)$/i.test(f.name) || f.type === "application/pdf" || f.type.startsWith("image/"));
 interface ChatReply {
   type: "answer" | "schedules" | "need_plan" | "chat";
   understood?: { summary_ar: string; summary_en: string; language: "ar" | "en"; intent: string };
@@ -62,13 +68,14 @@ export default function Home() {
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
 
-  function pick(f: File | null) {
-    setFile(f); setRows(null); setSent(null); setError("");
+  const [origin, setOrigin] = useState<"plan" | "chat">("plan");
+  function pick(f: File | null, from: "plan" | "chat" = "plan") {
+    setOrigin(from); setFile(f); setRows(null); setSent(null); setError("");
     if (f && (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"))) extract(f, f.name, false);
   }
 
-  async function confirm() {
-    if (!rows) return;
+  async function confirm(): Promise<PlanSummary | null> {
+    if (!rows) return null;
     setBusy(true); setError("");
     try {
       const j = await post<PlanSummary>("/api/plan", {
@@ -76,8 +83,10 @@ export default function Home() {
         statedGpa: meta.statedGpa, statedHours: meta.statedHours, planHours: meta.planHours,
       });
       setPlan(j); setRows(null); setFile(null);
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      return j;
+    } catch (e) { setError((e as Error).message); return null; } finally { setBusy(false); }
   }
+  const upload: Upload = { file, rows, sent, busy, origin, setRows, pick, extract, confirm, cancel: () => { setFile(null); setRows(null); setSent(null); } };
 
   async function deletePlan() {
     await fetch("/api/plan", { method: "DELETE" });
@@ -100,7 +109,7 @@ export default function Home() {
         <button className="btn mb-2 w-full justify-center" onClick={() => { go("chat"); setChatKey((k) => k + 1); }}>＋ محادثة جديدة</button>
         <NavItem icon="💬" label="اسأل Cloudee" active={tab === "chat"} onClick={() => go("chat")} />
         <NavItem icon="📄" label={plan ? "خطتي ووضعي" : "ارفع خطتي"} active={tab === "plan"} onClick={() => go("plan")} badge={plan ? "✓" : undefined} />
-        <NavItem icon="📚" label="المواد المتاحة" active={tab === "courses"} onClick={() => go("courses")} disabled={!plan} hint="ارفع خطتك أولاً" />
+        <NavItem icon="📚" label="المواد المتاحة" active={tab === "courses"} onClick={() => go("courses")} locked={!plan} hint="ارفع خطتك أولاً" />
         <NavItem icon="✅" label="افحص جدولاً" active={tab === "validate"} onClick={() => go("validate")} />
         {admin && <NavItem icon="⚙️" label="مسؤول التسجيل" active={tab === "admin"} onClick={() => go("admin")} />}
         <div className="mt-auto flex flex-col gap-2">
@@ -118,7 +127,7 @@ export default function Home() {
         {error && <div className="mx-4 mt-3 rounded-xl bg-[#FEF2F2] p-3 text-sm text-danger">⚠️ {error} <button className="underline" onClick={() => setError("")}>إغلاق</button></div>}
 
         <div className={tab === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-          <Chat key={chatKey} setBusy={setBusy} hasPlan={!!plan} onUpload={() => go("plan")} />
+          <Chat key={chatKey} setBusy={setBusy} hasPlan={!!plan} upload={upload} />
         </div>
         {tab !== "chat" && (
           <main className="flex-1 overflow-y-auto">
@@ -135,16 +144,17 @@ export default function Home() {
                         <span className="text-faint text-sm">PDF · PNG · JPG</span>
                         <input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
                       </label>
+                      {file && origin === "chat" && <p className="text-muted text-sm">تكمل رفع الخطة داخل المحادثة. <button className="text-brand-ink underline" onClick={() => go("chat")}>اذهب للمحادثة</button></p>}
                       {file && <p className="text-sm">الملف: <b dir="ltr">{file.name}</b></p>}
-                      {file && file.type.startsWith("image/") && <ImageRedactor file={file} onReady={(b) => extract(b, file.name, true)} />}
+                      {file && origin === "plan" && file.type.startsWith("image/") && <ImageRedactor file={file} onReady={(b) => extract(b, file.name, true)} />}
                       {busy && <p className="text-brand-ink">Cloudee يقرأ خطتك…</p>}
                     </section>
                   )}
-                  {rows && <ReviewRows rows={rows} setRows={setRows} sent={sent} busy={busy} confirm={confirm} />}
+                  {rows && origin === "plan" && <ReviewRows rows={rows} setRows={setRows} sent={sent} busy={busy} confirm={confirm} />}
                   {plan && <PlanStatus plan={plan} onDelete={deletePlan} onAsk={() => go("chat")} />}
                 </>
               )}
-              {tab === "courses" && plan && <><h1 className="display text-[28px]">المواد</h1><Courses plan={plan} /></>}
+              {tab === "courses" && (plan ? <><h1 className="display text-[28px]">المواد</h1><Courses plan={plan} /></> : <CoursesLocked onPick={(f) => { pick(f); go("plan"); }} />)}
               {tab === "validate" && <><h1 className="display text-[28px]">افحص جدولاً</h1><ValidateBox /></>}
               {tab === "admin" && admin && <><h1 className="display flex items-center gap-3 text-[28px]">لوحة مسؤول التسجيل <span className="chip bg-[var(--sr-brand-ink)] text-sm text-white">🛡️ أنت المسؤول</span></h1><AdminPanel /></>}
             </div>
@@ -157,13 +167,32 @@ export default function Home() {
 
 type Tab = "chat" | "plan" | "courses" | "validate" | "admin";
 
-function NavItem({ icon, label, active, onClick, disabled, hint, badge }: { icon: string; label: string; active: boolean; onClick: () => void; disabled?: boolean; hint?: string; badge?: string }) {
+function NavItem({ icon, label, active, onClick, locked, hint, badge }: { icon: string; label: string; active: boolean; onClick: () => void; locked?: boolean; hint?: string; badge?: string }) {
   return (
-    <button disabled={disabled} title={disabled ? hint : undefined} onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-[15px] transition ${active ? "bg-white font-semibold shadow-sm" : "hover:bg-white/70"} ${disabled ? "cursor-not-allowed opacity-40" : ""}`}>
-      <span aria-hidden>{icon}</span><span className="flex-1">{label}</span>
-      {badge && <span className="text-success text-xs">{badge}</span>}
+    <button onClick={onClick} aria-label={locked ? `${label} — مقفلة: ${hint}` : undefined}
+      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-[15px] transition ${active ? "bg-white font-semibold shadow-sm" : "hover:bg-white/70"}`}>
+      <span aria-hidden className={locked ? "opacity-40 grayscale" : ""}>{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className={locked ? "text-muted" : ""}>{label}</span>
+        {locked && hint && <span className="text-faint text-[11px] font-normal">{hint}</span>}
+      </span>
+      {locked ? <span aria-hidden className="text-xs opacity-60">🔒</span> : badge && <span className="text-success text-xs">{badge}</span>}
     </button>
+  );
+}
+
+function CoursesLocked({ onPick }: { onPick: (f: File) => void }) {
+  return (
+    <section className="card mx-auto flex w-full max-w-[560px] flex-col items-center gap-4 py-10 text-center">
+      <Mascot mood="curious" size={88} />
+      <h1 className="display text-[26px]">🔒 ارفع خطتك أولاً</h1>
+      <p className="text-muted max-w-[420px]">حتى أعرف أي المواد <b className="text-ink">مسموحة لك</b> وأيها ممنوعة، أحتاج خطتك الدراسية. يكفي ملف PDF أو صورة، ونُخفي اسمك ورقمك تلقائياً.</p>
+      <label className="btn cursor-pointer">
+        📤 ارفع خطتي الآن
+        <input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); }} />
+      </label>
+      <p className="text-faint text-xs">بعدها تظهر لك هنا كل المواد مع سبب منع كل مادة.</p>
+    </section>
   );
 }
 
@@ -334,28 +363,56 @@ const SUGGEST = [
   { t: "الإنذار الأكاديمي", d: "متى ينرفع الانذار الأكاديمي؟" },
 ];
 
-function Chat({ setBusy, hasPlan, onUpload }: { setBusy: (b: boolean) => void; hasPlan: boolean; onUpload: () => void }) {
+function Chat({ setBusy, hasPlan, upload }: { setBusy: (b: boolean) => void; hasPlan: boolean; upload: Upload }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const [pending, setPending] = useState<string | null>(null); // question waiting for the plan
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, loading]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inChat = upload.origin === "chat" && (!!upload.file || !!upload.rows);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, loading, inChat, upload.rows, upload.busy]);
   useEffect(() => { const t = taRef.current; if (t) { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 220) + "px"; } }, [text]);
   async function send(override?: string) {
     const m = (override ?? text).trim();
     if (!m || loading) return;
-    setText(""); setMsgs((x) => [...x, { role: "me", text: m }]); setLoading(true); setBusy(true);
+    if (override === undefined) setText("");
+    setMsgs((x) => [...x, { role: "me", text: m }]); setLoading(true); setBusy(true);
     try {
       const j = await post<ChatReply>("/api/chat", { message: m });
+      if (j.type === "need_plan") setPending(m);
       setMsgs((x) => [...x, { role: "bot", data: j }]);
     } catch (e) {
       setMsgs((x) => [...x, { role: "bot", text: "⚠️ " + (e as Error).message }]);
     } finally { setLoading(false); setBusy(false); taRef.current?.focus(); }
   }
-  const empty = msgs.length === 0;
+  function attach(f?: File | null) {
+    if (!f) return;
+    if (!isPlanFile(f)) { setMsgs((x) => [...x, { role: "bot", text: "هذا النوع من الملفات لا أقرؤه. أرسل خطتك PDF أو صورة (PNG/JPG)." }]); return; }
+    setMsgs((x) => [...x, { role: "me", file: f.name }]);
+    upload.pick(f, "chat");
+  }
+  async function confirmPlan() {
+    const p = await upload.confirm();
+    if (!p) return;
+    const s = p.status;
+    setMsgs((x) => [...x, { role: "bot", text: `✓ حفظت خطتك. معدلك ${s.gpa.toFixed(2)}، وأنجزت ${s.completedHours} ساعة، ويمكنك تسجيل حتى ${s.maxHours} ساعة هذا الفصل.${pending ? " الآن أكمل طلبك…" : " اسألني ما تريد."}` }]);
+    if (pending) { const q = pending; setPending(null); send(q); }
+  }
+  const empty = msgs.length === 0 && !inChat;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col"
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }}
+      onDrop={(e) => { e.preventDefault(); setDrag(false); attach(e.dataTransfer.files?.[0]); }}>
+      {drag && (
+        <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-3xl border-2 border-dashed border-[var(--sr-brand-ink)] bg-[var(--sr-brand-tint)]/90">
+          <div className="text-center"><div className="text-5xl">📥</div><b>أفلت خطتك هنا</b><div className="text-muted text-sm">PDF · PNG · JPG</div></div>
+        </div>
+      )}
+      <input ref={fileRef} type="file" accept=".pdf,image/*" className="sr-only" tabIndex={-1} onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[820px] flex-col gap-5 px-4 py-6">
           {empty && (
@@ -363,7 +420,7 @@ function Chat({ setBusy, hasPlan, onUpload }: { setBusy: (b: boolean) => void; h
               <Mascot mood="idle" size={96} />
               <h1 className="display text-[30px]">كيف أقدر أساعدك اليوم؟</h1>
               <p className="text-muted max-w-[520px]">اسأل عن قواعد التسجيل أو اطلب جدولك.</p>
-              {!hasPlan && <button className="chip bg-brand-tint text-brand-ink" onClick={onUpload}>📄 ارفع خطتك لجدول مخصّص</button>}
+              {!hasPlan && <button className="chip bg-brand-tint text-brand-ink" onClick={() => fileRef.current?.click()}>📎 أرفق خطتك هنا لجدول مخصّص</button>}
               <div className="mt-4 grid w-full gap-2 sm:grid-cols-2">
                 {SUGGEST.map((s) => (
                   <button key={s.t} className="rounded-2xl border border-[var(--sr-line,#e5e7eb)] bg-white p-4 text-right transition hover:border-[var(--sr-brand)] hover:shadow-sm" onClick={() => send(s.d)}>
@@ -374,13 +431,32 @@ function Chat({ setBusy, hasPlan, onUpload }: { setBusy: (b: boolean) => void; h
             </div>
           )}
           {msgs.map((m, i) => (m.role === "me" ? (
-            <div key={i} className="max-w-[85%] self-start whitespace-pre-wrap rounded-3xl bg-[var(--sr-brand-tint)] px-4 py-2.5" dir="auto">{m.text}</div>
+            m.file ? (
+              <div key={i} className="flex max-w-[85%] items-center gap-2 self-start rounded-2xl border border-[var(--sr-line,#e5e7eb)] bg-white px-3 py-2 text-sm">
+                <span className="text-xl">📄</span><span className="truncate" dir="ltr">{m.file}</span>
+              </div>
+            ) : (
+              <div key={i} className="max-w-[85%] self-start whitespace-pre-wrap rounded-3xl bg-[var(--sr-brand-tint)] px-4 py-2.5" dir="auto">{m.text}</div>
+            )
           ) : (
             <div key={i} className="flex gap-3">
-              <div className="w-8 shrink-0">{i === msgs.length - 1 && !loading && <Mascot mood="happy" size={32} />}</div>
-              <div className="min-w-0 flex-1 pt-1">{m.text ? <p>{m.text}</p> : <Reply r={m.data!} />}</div>
+              <div className="w-8 shrink-0">{i === msgs.length - 1 && !loading && !inChat && <Mascot mood="happy" size={32} />}</div>
+              <div className="min-w-0 flex-1 pt-1">{m.text ? <p>{m.text}</p> : <Reply r={m.data!} onAttach={hasPlan || inChat ? undefined : () => fileRef.current?.click()} />}</div>
             </div>
           )))}
+          {inChat && (
+            <div className="flex gap-3">
+              <div className="w-8 shrink-0"><Mascot mood={upload.busy ? "reading" : "curious"} size={32} /></div>
+              <div className="min-w-0 flex-1 pt-1">
+                {upload.busy && !upload.rows && <p className="text-brand-ink animate-pulse text-sm">Cloudee يقرأ خطتك…</p>}
+                {!upload.busy && !upload.rows && upload.file?.type.startsWith("image/") && (
+                  <div className="card"><ImageRedactor file={upload.file} onReady={(b) => upload.extract(b, upload.file!.name, true)} /></div>
+                )}
+                {upload.rows && <ReviewRows rows={upload.rows} setRows={upload.setRows} sent={upload.sent} busy={upload.busy} confirm={confirmPlan} />}
+                {!upload.busy && <button className="text-faint mt-2 text-xs underline" onClick={upload.cancel}>إلغاء الرفع</button>}
+              </div>
+            </div>
+          )}
           {loading && <div className="flex items-center gap-3"><Mascot mood="reading" size={32} /><span className="text-brand-ink animate-pulse text-sm">Cloudee يفكّر…</span></div>}
           <div ref={endRef} />
         </div>
@@ -388,7 +464,7 @@ function Chat({ setBusy, hasPlan, onUpload }: { setBusy: (b: boolean) => void; h
       <div className="px-4 pb-4">
         <form className="mx-auto w-full max-w-[820px]" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <div className="flex items-end gap-2 rounded-[28px] border border-[var(--sr-line,#d1d5db)] bg-white p-2 shadow-[0_4px_24px_rgba(0,0,0,0.06)] focus-within:border-[var(--sr-brand)]">
-            <button type="button" title="ارفع خطتك" aria-label="ارفع خطتك" onClick={onUpload} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl hover:bg-[var(--sr-surface)]">📎</button>
+            <button type="button" title={hasPlan ? "استبدل خطتك" : "أرفق خطتك (PDF أو صورة)"} aria-label="أرفق خطتك" onClick={() => fileRef.current?.click()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl hover:bg-[var(--sr-surface)]">📎</button>
             <textarea ref={taRef} rows={1} dir="auto" autoFocus value={text} aria-label="اكتب سؤالك"
               placeholder="اسأل Cloudee…"
               className="max-h-[220px] min-h-[48px] flex-1 resize-none bg-transparent px-2 py-3 text-[16px] outline-none"
@@ -396,20 +472,21 @@ function Chat({ setBusy, hasPlan, onUpload }: { setBusy: (b: boolean) => void; h
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
             <button type="submit" aria-label="إرسال" disabled={loading || !text.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--sr-brand)] text-xl font-bold disabled:opacity-40">↑</button>
           </div>
-          <p className="text-faint mt-2 text-center text-[11px]">الإجابات من دليل التسجيل فقط</p>
+          <p className="text-faint mt-2 text-center text-[11px]">{hasPlan ? "📄 خطتك مرفقة ✓ · " : ""}الإجابات من دليل التسجيل فقط</p>
         </form>
       </div>
     </div>
   );
 }
 
-function Reply({ r }: { r: ChatReply }) {
+function Reply({ r, onAttach }: { r: ChatReply; onAttach?: () => void }) {
   const en = r.understood?.language === "en";
   const t = (x: { ar: string; en: string }) => (en ? x.en : x.ar);
   return (
     <div className="flex flex-col gap-3" dir={en ? "ltr" : "rtl"}>
       {r.understood && r.type !== "chat" && !(r.answer && !r.answer.found) && <p className="text-muted text-sm">🧠 {en ? "What I understood" : "فهمت طلبك هكذا"}: {en ? r.understood.summary_en : r.understood.summary_ar}</p>}
       {r.text && <p>{r.text}</p>}
+      {r.type === "need_plan" && onAttach && <button className="btn self-start" onClick={onAttach}>📎 {en ? "Attach my plan here" : "أرفق خطتي هنا"}</button>}
       {r.notes?.map((n, i) => <p key={i} className="text-warning">⚠️ {t(n)}</p>)}
       {r.answer && (
         <>

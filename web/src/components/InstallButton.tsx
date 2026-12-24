@@ -48,7 +48,7 @@ export default function InstallButton({ className = "btn btn-quiet" }: { classNa
       {hint && (
         <div role="status" className="mt-2 max-w-xs rounded-xl border border-[var(--sr-line,#e5e7eb)] bg-white p-3 text-start text-sm leading-relaxed shadow-sm">
           {hint}
-          <div className="text-faint mt-1 text-xs" dir="ltr">soloandlate-advisor.netlify.app</div>
+          <div className="text-faint mt-1 text-xs" dir="ltr">registration-advisor.netlify.app</div>
         </div>
       )}
     </div>

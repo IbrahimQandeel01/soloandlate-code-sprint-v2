@@ -2,7 +2,7 @@
 
 Code Sprint v2. An AI registration advisor for the fictional Northfield University. It reads a student's plan from a PDF or an image, asks the student to confirm it, shows which courses are allowed or blocked (with the reason and the guide article for each), and builds up to 3 valid schedules from a request written in Arabic or English.
 
-Live: https://soloandlate-advisor.netlify.app
+Live: https://registration-advisor.netlify.app
 
 ## Run it (5 steps)
 

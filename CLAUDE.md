@@ -30,7 +30,7 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - Web: **Next.js** in `web/` · Hosting: **Netlify** (via MCP) · DB: **Supabase** (via MCP)
 - Use subagents and the available MCPs/plugins.
 - AI: Gemini (decision 003). Storage: encrypted cookie + Netlify Blobs. Users: Supabase `soloandlate-advisor` (yspfyhiprmttmtdtwpfh), own login, no Supabase Auth (decision 004).
-- Netlify site: soloandlate-advisor (id 6bca4c33-3fc5-4a21-a0e5-f1d59463ed94) → https://soloandlate-advisor.netlify.app
+- Netlify site: registration-advisor (renamed from soloandlate-advisor, decision 009) (id 6bca4c33-3fc5-4a21-a0e5-f1d59463ed94) → https://registration-advisor.netlify.app
 
 ## Folders
 `challenge/` originals · `web/` app · `supabase/` migrations · `ai/` prompts + evals · `data/` cleaned data · `scripts/` helpers · `docs/` decisions, notes, pitch · `media/` brand, images, video
@@ -45,4 +45,5 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - [x] Google sign-in live (client ID in Netlify, app published to production, tested by user)
 - [x] Installable PWA (decision 006)
 - [x] Registrar page: drag & drop, centered upload button, admin frame (decision 008)
+- [x] Site URL without team name → registration-advisor.netlify.app (decision 009)
 - [ ] Demo rehearsal (`docs/pitch/demo-script.md`) ← next
