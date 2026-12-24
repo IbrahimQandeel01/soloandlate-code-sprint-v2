@@ -1,0 +1,1 @@
+-- Applied via Supabase MCP: see migration own_auth_app_users (decision 004).

@@ -29,7 +29,7 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 ## Stack (decided)
 - Web: **Next.js** in `web/` · Hosting: **Netlify** (via MCP) · DB: **Supabase** (via MCP)
 - Use subagents and the available MCPs/plugins.
-- AI: Gemini (decision 003). Storage: encrypted cookie + Netlify Blobs (no Supabase).
+- AI: Gemini (decision 003). Storage: encrypted cookie + Netlify Blobs. Users: Supabase `soloandlate-advisor` (yspfyhiprmttmtdtwpfh), own login, no Supabase Auth (decision 004).
 - Netlify site: soloandlate-advisor (id 6bca4c33-3fc5-4a21-a0e5-f1d59463ed94) → https://soloandlate-advisor.netlify.app
 
 ## Folders
@@ -41,4 +41,6 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - [x] Build v1 (engine + tests, extract, chat, J1 upload) · [x] README + ARCHITECTURE
 - [x] Live on Netlify (Git CD from main, plugin @netlify/plugin-nextjs) · [x] Gemini working (fallback: 3.5-flash-lite → 3.1-flash-lite → flash-lite-latest → 3.8-flash)
 - [x] Verified: s1001 2.87/50h, s1002 3.45/79h, report-sample 2.83/110h, s1003 image 1.45/29h probation; no ID leaks
+- [x] Own login (username/email + Google GIS), landing page `/`, tool at `/app`, logo favicon, living mascot (decisions 004–005)
+- [ ] Google client ID: user accepts Google policy, then set `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
 - [ ] Demo rehearsal (`docs/pitch/demo-script.md`) ← next

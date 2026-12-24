@@ -7,3 +7,5 @@
 | [001](001-stack.md) | الأدوات: Next.js + Netlify + Supabase | ✅ متفق عليه |
 | [002](002-brand.md) | البراند: خطوط ومسافات ClearMind، وأزرق باستيلي، وCloudee | ✅ متفق عليه |
 | [003](003-ai-and-storage.md) | الذكاء: Gemini · التخزين: كوكي مشفّر + Netlify Blobs | ✅ |
+| [004](004-own-login.md) | تسجيل دخول خاص بنا (اسم مستخدم/بريد + جوجل)، وSupabase قاعدة بيانات فقط | ✅ |
+| [005](005-landing-logo-mascot.md) | صفحة هبوط، لوغو وفافيكون، وCloudee يتحرك دائماً حسب حالته | ✅ |
