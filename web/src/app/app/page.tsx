@@ -113,9 +113,10 @@ export default function Home() {
         </header>
         {error && <div className="mx-4 mt-3 rounded-xl bg-[#FEF2F2] p-3 text-sm text-danger">⚠️ {error} <button className="underline" onClick={() => setError("")}>إغلاق</button></div>}
 
-        {tab === "chat" ? (
+        <div className={tab === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
           <Chat key={chatKey} setBusy={setBusy} hasPlan={!!plan} onUpload={() => go("plan")} />
-        ) : (
+        </div>
+        {tab !== "chat" && (
           <main className="flex-1 overflow-y-auto">
             <div className="mx-auto flex max-w-[960px] flex-col gap-6 px-5 py-8">
               {tab === "plan" && (
