@@ -23,9 +23,18 @@ export interface RedactionResult {
   removedLines: number;
 }
 
+/**
+ * Some PDFs store Arabic as "presentation forms" (U+FB50–U+FEFF): ﺭﻗﻢ ﺍﻟﻄﺎﻟﺐ instead of رقم الطالب.
+ * They look the same but no regex for normal letters matches them, so a name line could slip
+ * through. NFKC turns them back into normal letters (and also helps the model read the text).
+ */
+export function normalizeArabic(s: string): string {
+  return s.normalize("NFKC").replace(/\u0640/g, ""); // NFKC + drop tatweel (ـ)
+}
+
 export function redactPlanText(raw: string): RedactionResult {
   let removedLines = 0;
-  const lines = raw.split(/\r?\n/).map((line) => {
+  const lines = normalizeArabic(raw).split(/\r?\n/).map((line) => {
     if (HEADER_KEYS.some((re) => re.test(line))) {
       removedLines++;
       return "[REDACTED: student identity line]";
@@ -48,7 +57,7 @@ export function redactPlanText(raw: string): RedactionResult {
 
 /** Last line of defence: refuse to send anything that still has an identity label. */
 export function assertNoIdentity(text: string): void {
-  if (HEADER_KEYS.some((re) => re.test(text.replace(/\[REDACTED[^\]]*\]/g, "")))) {
+  if (HEADER_KEYS.some((re) => re.test(normalizeArabic(text).replace(/\[REDACTED[^\]]*\]/g, "")))) {
     throw new Error("Identity label still present after redaction");
   }
 }

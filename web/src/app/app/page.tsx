@@ -217,44 +217,99 @@ function UserCard() {
   );
 }
 
+/** Short label for a long extraction note, so every flagged row doesn't repeat a whole sentence. */
+function shortNote(note: string): string {
+  if (!note) return "";
+  if (/غير موجود في دليل/.test(note)) return "ليست في دليل المساقات";
+  if (/إعفاء|معفى/.test(note)) return "إعفاء";
+  return note.length > 28 ? `${note.slice(0, 26)}…` : note;
+}
+
 function ReviewRows({ rows, setRows, sent, busy, confirm }: { rows: Row[]; setRows: (r: Row[]) => void; sent: { kind: string; preview: string } | null; busy: boolean; confirm: () => void }) {
+  const [onlyFlagged, setOnlyFlagged] = useState(false);
+  const update = (i: number, patch: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const flagged = rows.filter((r) => r.uncertain).length;
+  const hours = rows.reduce((s, r) => s + (Number(r.credits) || 0), 0);
+  const shown = rows.map((r, i) => [r, i] as const).filter(([r]) => !onlyFlagged || r.uncertain);
+  const addRow = () => setRows([...rows, { code: "", name: "", credits: 3, grade: "A", term: "", uncertain: true, note: "" }]);
+
   return (
-        <section className="card flex flex-col gap-4">
-          <h2 className="font-semibold">راجع البيانات وأكّدها</h2>
-          <p className="text-muted text-sm">صحّح الصفوف الملوّنة ثم اضغط «تأكيد».</p>
-          {sent && (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-brand-ink">ماذا أُرسل للذكاء الاصطناعي؟</summary>
-              <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-[var(--sr-radius-md)] bg-white p-3 text-xs" dir="auto">{sent.preview}</pre>
-            </details>
+    <section className="card flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">راجع بيانات خطتك</h2>
+          <p className="text-muted mt-1 text-sm">تأكّد أن المواد والعلامات صحيحة، ثم اضغط «تأكيد البيانات».</p>
+        </div>
+        {rows.length > 0 && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full bg-white px-3 py-1.5"><b>{rows.length}</b> مادة</span>
+            <span className="rounded-full bg-white px-3 py-1.5"><b>{hours}</b> ساعة</span>
+            {flagged > 0 && <span className="rounded-full bg-[#FEF3C7] px-3 py-1.5 text-[#92400E]"><b>{flagged}</b> تحتاج نظرة</span>}
+          </div>
+        )}
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="rounded-[var(--sr-radius-md)] bg-white p-6 text-center text-sm leading-7">
+          <p className="font-semibold">لم أستطع قراءة أي مادة من هذا الملف 😕</p>
+          <p className="text-muted">تأكّد أنه خطة دراسية من جامعة نورثفيلد وأن الصفحة واضحة، أو أضف موادك يدوياً.</p>
+        </div>
+      ) : (
+        <>
+          {flagged > 0 && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />
+              اعرض فقط المواد التي تحتاج نظرة
+            </label>
           )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-muted"><tr><th className="p-2 text-right">رقم المادة</th><th className="text-right">الاسم</th><th>الساعات</th><th>العلامة</th><th>الفصل</th><th className="text-right">ملاحظة</th><th /></tr></thead>
+          <div className="max-h-[55vh] overflow-auto rounded-[var(--sr-radius-md)] bg-white">
+            <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0 z-10 bg-white text-xs text-muted shadow-[0_1px_0_var(--sr-border,#E5E7EB)]">
+                <tr>
+                  <th className="p-3 text-right font-medium">المادة</th>
+                  <th className="p-3 text-right font-medium">رقمها</th>
+                  <th className="p-3 font-medium">الساعات</th>
+                  <th className="p-3 font-medium">العلامة</th>
+                  <th className="p-3 font-medium">الفصل</th>
+                  <th className="p-3" />
+                </tr>
+              </thead>
               <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i} className={r.uncertain ? "bg-brand-tint" : ""}>
-                    <td className="p-1"><input className="input h-9 w-32" value={r.code} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, code: e.target.value.trim() } : x)))} /></td>
-                    <td className="px-2">{r.catalogName || r.name}</td>
-                    <td><input className="input h-9 w-14 text-center" type="number" value={r.credits} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, credits: Number(e.target.value) } : x)))} /></td>
-                    <td>
-                      <select className="input h-9 w-20" value={r.grade} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, grade: e.target.value, uncertain: false } : x)))}>
+                {shown.map(([r, i]) => (
+                  <tr key={i} className={`border-t border-[#F1F3F5] ${r.uncertain ? "bg-[#FFFBEB]" : i % 2 ? "bg-[#FAFBFC]" : ""}`}>
+                    <td className="p-3 leading-6">
+                      <div className="font-medium">{r.catalogName || r.name || <span className="text-faint">مادة جديدة</span>}</div>
+                      {r.note && <div className="text-xs text-[#92400E]" title={r.note}>⚠ {shortNote(r.note)}</div>}
+                    </td>
+                    <td className="p-2"><input className="input h-9 w-36 font-mono tabular-nums" dir="ltr" value={r.code} onChange={(e) => update(i, { code: e.target.value.trim() })} /></td>
+                    <td className="p-2 text-center"><input className="input h-9 w-16 text-center" type="number" value={r.credits} onChange={(e) => update(i, { credits: Number(e.target.value) })} /></td>
+                    <td className="p-2 text-center">
+                      <select className="input h-9 w-20" value={r.grade} onChange={(e) => update(i, { grade: e.target.value, uncertain: false })}>
                         {GRADES.map((g) => <option key={g} value={g}>{g === "IP" ? "تدرس" : g}</option>)}
                       </select>
                     </td>
-                    <td className="px-2 text-center">{r.term}</td>
-                    <td className="px-2 text-xs text-muted">{r.note}</td>
-                    <td><button className="text-faint" title="حذف" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</button></td>
+                    <td className="whitespace-nowrap p-2 text-center tabular-nums text-muted" dir="ltr">{r.term}</td>
+                    <td className="p-2 text-center"><button className="rounded-md px-2 py-1 text-faint hover:bg-[#FEE2E2] hover:text-[#991B1B]" title="حذف" aria-label="حذف" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="flex gap-3">
-            <button className="btn" onClick={confirm} disabled={busy}>تأكيد البيانات</button>
-            <button className="btn btn-quiet" onClick={() => setRows([...rows, { code: "", name: "", credits: 3, grade: "A", term: "", uncertain: true, note: "" }])}>إضافة مادة</button>
-          </div>
-        </section>
+        </>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <button className="btn" onClick={confirm} disabled={busy || rows.length === 0}>تأكيد البيانات</button>
+        <button className="btn btn-quiet" onClick={addRow}>إضافة مادة</button>
+      </div>
+
+      {sent && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-brand-ink">ماذا أُرسل للذكاء الاصطناعي؟</summary>
+          <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-[var(--sr-radius-md)] bg-white p-3 text-xs" dir="auto">{sent.preview}</pre>
+        </details>
+      )}
+    </section>
   );
 }
 

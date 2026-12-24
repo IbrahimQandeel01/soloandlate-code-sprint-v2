@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { computeStatus, listEligibility } from "@/lib/engine";
 import { loadSemester } from "@/lib/server/semester";
-import { deleteSession, readSession, saveSession } from "@/lib/server/session";
+import { deleteSession, readSession, saveSession, SessionTooLargeError } from "@/lib/server/session";
 import type { StudentPlan } from "@/lib/types";
 
 const GRADES = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W", "I", "P", "IP", "EX"] as const;
@@ -28,7 +28,13 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "بيانات الخطة غير صالحة", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   const p = parsed.data;
   const plan: StudentPlan = { records: p.records, statedGpa: p.statedGpa ?? undefined, statedHours: p.statedHours ?? undefined, planHours: p.planHours ?? undefined };
-  const session = await saveSession(plan);
+  let session;
+  try {
+    session = await saveSession(plan);
+  } catch (e) {
+    if (e instanceof SessionTooLargeError) return NextResponse.json({ error: e.message }, { status: 413 });
+    throw e;
+  }
   return NextResponse.json(await summary(plan, session.id));
 }
 
