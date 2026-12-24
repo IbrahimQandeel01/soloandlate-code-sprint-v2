@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-122 -118 244 244" role="img" aria-label="Cloudee">
+  <g fill="#8ec5ff">
+    <ellipse cx="-52.9" cy="-19.5" rx="39.8" ry="39.8"/>
+    <ellipse cx="-62.6" cy="17.9" rx="53.1" ry="42.5"/>
+    <ellipse cx="59.8" cy="18.5" rx="47.8" ry="47.2"/>
+    <ellipse cx="40.6" cy="-36.8" rx="46.2" ry="46"/>
+    <circle cx="0" cy="0" r="80.6"/>
+  </g>
+  <g fill="#111316">
+    <rect x="-39.4" y="-26.6" width="22.2" height="50.9" rx="11.1"/>
+    <rect x="17.2" y="-26.6" width="22.2" height="50.9" rx="11.1"/>
+  </g>
+</svg>
