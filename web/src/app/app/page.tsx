@@ -207,7 +207,7 @@ function UserCard() {
     <div className={`flex items-center gap-3 rounded-xl bg-white p-2 shadow-sm ${adm ? "ring-2 ring-[var(--sr-brand-ink)]" : ""}`}>
       {u.avatar_url ? <img src={u.avatar_url} alt="" className="h-9 w-9 rounded-full" referrerPolicy="no-referrer" />
         : <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--sr-brand)] font-bold">{name[0]?.toUpperCase()}</span>}
-      <div className="min-w-0 flex-1 leading-tight"><div className="flex items-center gap-1 truncate text-sm font-semibold">{name}{adm && <span className="chip bg-[var(--sr-brand-ink)] px-1.5 text-[10px] text-white">مسؤول</span>}</div><div className="text-faint truncate text-xs" dir="ltr">@{u.username}</div></div>
+      <div className="min-w-0 flex-1 leading-tight"><div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold"><span className="truncate">{name}</span>{adm && <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--sr-brand-ink)] px-2 py-0.5 text-[11px] font-semibold leading-none text-white">مسؤول</span>}</div><div className="text-faint truncate text-xs" dir="ltr">@{u.username}</div></div>
       <button className="text-muted rounded-lg px-2 py-1 text-xs hover:bg-[var(--sr-surface)]" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/"; }}>خروج</button>
     </div>
   );
