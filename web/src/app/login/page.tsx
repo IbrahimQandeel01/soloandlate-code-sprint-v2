@@ -51,7 +51,7 @@ export default function Login() {
     <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-6 px-5 py-10">
       <Link href="/" className="flex flex-col items-center gap-2 text-center">
         <Mascot mood={mood} size={120} />
-        <h1 className="display text-[28px]">{mode === "in" ? "أهلاً بعودتك" : "حساب جديد مجاني"}</h1>
+        <h1 className="display text-[28px]">{mode === "in" ? "أهلاً بعودتك" : "حساب جديد"}</h1>
         <p className="text-muted text-sm">المرشد الذكي للتسجيل · Smart Registration Advisor</p>
       </Link>
 

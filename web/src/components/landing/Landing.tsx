@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Mascot, { type Mood } from "@/components/Mascot";
 import InstallButton from "@/components/InstallButton";
 
@@ -59,7 +59,6 @@ const LIMITS = [
 ];
 
 const FAQ = [
-  { q: "هل الخدمة مجانية؟", a: "نعم، مجانية بالكامل. لا اشتراك ولا بطاقة." },
   { q: "ما الملفات المقبولة؟", a: "PDF أو صورة (JPG / PNG) لخطتك الدراسية أو كشف علاماتك." },
   { q: "هل تصل بياناتي إلى الذكاء الاصطناعي؟", a: "نخفي الاسم والرقم الجامعي أولاً، ثم نرسل المواد والعلامات فقط." },
   { q: "ماذا لو سألت سؤالاً ليس في الدليل؟", a: "سيقول لك بصراحة: تواصل مع دائرة القبول والتسجيل." },
@@ -68,6 +67,10 @@ const FAQ = [
 ];
 
 export default function Landing() {
+  // Remembered user (valid session cookie) -> "ادخل" straight to the tool; otherwise "تسجيل الدخول".
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((j) => setSignedIn(!!j.user)).catch(() => {}); }, []);
+  const enter = signedIn ? { href: "/app", label: "ادخل" } : { href: "/login", label: "تسجيل الدخول" };
   const [heroMood, setHeroMood] = useState<Mood>("happy");
   const hover = (m: Mood) => ({ onMouseEnter: () => setHeroMood(m), onMouseLeave: () => setHeroMood("happy") });
 
@@ -86,8 +89,7 @@ export default function Landing() {
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            <Link href="/login" className="btn btn-quiet lp-btn-sm">تسجيل الدخول</Link>
-            <Link href="/app" className="btn lp-btn-sm">ابدأ مجاناً</Link>
+            <Link href={enter.href} className="btn lp-btn-sm">{enter.label}</Link>
           </div>
         </div>
       </header>
@@ -96,18 +98,18 @@ export default function Landing() {
         {/* Hero */}
         <section className="lp-wrap lp-hero">
           <div className="flex-1 text-center md:text-start">
-            <span className="chip bg-brand-tint text-brand-ink">مجاني · جامعة نورثفيلد</span>
+            <span className="chip bg-brand-tint text-brand-ink">جامعة نورثفيلد</span>
             <h1 className="display lp-h1 mt-4">جدولك القادم،<br />جاهز وصحيح من أول مرة</h1>
             <p className="text-muted mt-4 max-w-xl mx-auto md:mx-0">
               ارفع خطتك الدراسية، ويقترح لك المرشد الذكي جدول الفصل 2026-2 ملتزماً بكل قواعد دليل التسجيل، ويجيب عن أسئلتك من الدليل فقط.
             </p>
             <p className="text-faint text-sm mt-1" dir="ltr">Smart Registration Advisor — upload your plan, get a rule-perfect schedule.</p>
             <div className="flex flex-wrap gap-3 mt-6 justify-center md:justify-start">
-              <Link href="/app" className="btn">ابدأ مجاناً</Link>
+              <Link href={enter.href} className="btn">{enter.label}</Link>
               <a href="#how" className="btn btn-quiet">كيف يعمل؟</a>
               <InstallButton />
             </div>
-            <p className="text-faint text-xs mt-3">مجاني · بلا بطاقة · اسمك ورقمك محميّان</p>
+            <p className="text-faint text-xs mt-3">اسمك ورقمك محميّان</p>
           </div>
           <div className="lp-hero-art">
             <Mascot mood={heroMood} size={260} />
@@ -240,10 +242,9 @@ export default function Landing() {
           <div className="lp-cta">
             <div className="grid place-items-center rounded-full bg-white" style={{ width: 176, height: 176, boxShadow: "0 8px 24px rgba(0,0,0,0.08)" }}><Mascot mood="celebrate" size={140} /></div>
             <h2 className="display lp-h2 mt-2">جاهز لجدول بلا أخطاء؟</h2>
-            <p className="mt-2">مجاني بالكامل. دقيقتان فقط.</p>
+            <p className="mt-2">دقيقتان فقط.</p>
             <div className="flex flex-wrap gap-3 mt-6 justify-center">
-              <Link href="/app" className="btn lp-btn-dark">ابدأ مجاناً</Link>
-              <Link href="/login" className="btn btn-quiet">تسجيل الدخول</Link>
+              <Link href={enter.href} className="btn lp-btn-dark">{enter.label}</Link>
             </div>
           </div>
         </section>
@@ -272,7 +273,7 @@ export default function Landing() {
             <ul className="mt-2 space-y-1 text-muted">
               <li><a href="#faq">أسئلة شائعة</a></li>
               <li><a href="#privacy">الخصوصية</a></li>
-              <li><Link href="/login">تسجيل الدخول</Link></li>
+              <li><Link href={enter.href}>{enter.label}</Link></li>
             </ul>
           </div>
         </div>
