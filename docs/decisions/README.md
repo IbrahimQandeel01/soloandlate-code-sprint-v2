@@ -6,3 +6,4 @@
 |---|---|---|
 | [001](001-stack.md) | الأدوات: Next.js + Netlify + Supabase | ✅ متفق عليه |
 | [002](002-brand.md) | البراند: خطوط ومسافات ClearMind، وأزرق باستيلي، وCloudee | ✅ متفق عليه |
+| [003](003-ai-and-storage.md) | الذكاء: Gemini · التخزين: كوكي مشفّر + Netlify Blobs | ✅ |

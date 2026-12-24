@@ -29,7 +29,8 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 ## Stack (decided)
 - Web: **Next.js** in `web/` · Hosting: **Netlify** (via MCP) · DB: **Supabase** (via MCP)
 - Use subagents and the available MCPs/plugins.
-- AI provider: _not decided_
+- AI: Gemini (decision 003). Storage: encrypted cookie + Netlify Blobs (no Supabase).
+- Netlify site: soloandlate-advisor (id 6bca4c33-3fc5-4a21-a0e5-f1d59463ed94) → https://soloandlate-advisor.netlify.app
 
 ## Folders
 `challenge/` originals · `web/` app · `supabase/` migrations · `ai/` prompts + evals · `data/` cleaned data · `scripts/` helpers · `docs/` decisions, notes, pitch · `media/` brand, images, video
@@ -37,5 +38,5 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 ## Status
 - [x] Requirements read · [x] Folder structure · [x] Stack · [x] GitHub repo
 - [x] Brand (decision 002: Nunito/Inter/Rubik + Clear Mind spacing, pastel blue #8EC5FF, mascot Cloudee) → `media/brand/tokens.css`
-- [ ] Build ← **next**
-- [ ] AI provider
+- [x] Build v1 (engine + tests, extract, chat, J1 upload) · [x] README + ARCHITECTURE
+- [ ] GEMINI_API_KEY in Netlify ← user · [ ] demo rehearsal
