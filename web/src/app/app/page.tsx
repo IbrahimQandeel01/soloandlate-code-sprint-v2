@@ -376,7 +376,7 @@ function Chat({ setBusy, hasPlan, onUpload }: { setBusy: (b: boolean) => void; h
             <div key={i} className="max-w-[85%] self-start whitespace-pre-wrap rounded-3xl bg-[var(--sr-brand-tint)] px-4 py-2.5" dir="auto">{m.text}</div>
           ) : (
             <div key={i} className="flex gap-3">
-              <div className="shrink-0"><Mascot mood="happy" size={32} /></div>
+              <div className="w-8 shrink-0">{i === msgs.length - 1 && !loading && <Mascot mood="happy" size={32} />}</div>
               <div className="min-w-0 flex-1 pt-1">{m.text ? <p>{m.text}</p> : <Reply r={m.data!} />}</div>
             </div>
           )))}
