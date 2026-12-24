@@ -5,6 +5,7 @@ import Link from "next/link";
 import Mascot from "@/components/Mascot";
 import ImageRedactor from "@/components/ImageRedactor";
 import InstallButton from "@/components/InstallButton";
+import ScheduleBuilder, { sendToBuilder } from "@/components/ScheduleBuilder";
 import type { Eligibility, Schedule, Section, StudentStatus, Violation } from "@/lib/types";
 
 const GRADES = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W", "I", "P", "IP", "EX"];
@@ -110,6 +111,7 @@ export default function Home() {
         <NavItem icon="💬" label="اسأل Cloudee" active={tab === "chat"} onClick={() => go("chat")} />
         <NavItem icon="📄" label={plan ? "خطتي ووضعي" : "ارفع خطتي"} active={tab === "plan"} onClick={() => go("plan")} badge={plan ? "✓" : undefined} />
         <NavItem icon="📚" label="المواد المتاحة" active={tab === "courses"} onClick={() => go("courses")} locked={!plan} hint="ارفع خطتك أولاً" />
+        <NavItem icon="🧩" label="صمّم جدولك بنفسك" active={tab === "builder"} onClick={() => go("builder")} />
         <NavItem icon="✅" label="افحص جدولاً" active={tab === "validate"} onClick={() => go("validate")} />
         {admin && <NavItem icon="⚙️" label="مسؤول التسجيل" active={tab === "admin"} onClick={() => go("admin")} />}
         <div className="mt-auto flex flex-col gap-2">
@@ -127,11 +129,11 @@ export default function Home() {
         {error && <div className="mx-4 mt-3 rounded-xl bg-[#FEF2F2] p-3 text-sm text-danger">⚠️ {error} <button className="underline" onClick={() => setError("")}>إغلاق</button></div>}
 
         <div className={tab === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-          <Chat key={chatKey} setBusy={setBusy} hasPlan={!!plan} upload={upload} />
+          <Chat key={chatKey} setBusy={setBusy} hasPlan={!!plan} upload={upload} onEdit={(name, picks) => { sendToBuilder(name, picks); go("builder"); }} />
         </div>
         {tab !== "chat" && (
           <main className="flex-1 overflow-y-auto">
-            <div className="mx-auto flex max-w-[960px] flex-col gap-6 px-5 py-8">
+            <div className={`mx-auto flex flex-col gap-6 px-5 py-8 ${tab === "builder" ? "max-w-[1280px]" : "max-w-[960px]"}`}>
               {tab === "plan" && (
                 <>
                   <h1 className="display text-[28px]">{plan ? "خطتي ووضعي الأكاديمي" : "ارفع خطتك الدراسية"}</h1>
@@ -155,6 +157,7 @@ export default function Home() {
                 </>
               )}
               {tab === "courses" && (plan ? <><h1 className="display text-[28px]">المواد</h1><Courses plan={plan} /></> : <CoursesLocked onPick={(f) => { pick(f); go("plan"); }} />)}
+              {tab === "builder" && <><div><h1 className="display text-[28px]">صمّم جدولك بنفسك</h1><p className="text-muted mt-1">اسحب المواد إلى الجدول، جرّب أكثر من جدول احتياطي، ونزّل كل واحد صورة PNG.</p></div><ScheduleBuilder eligibility={plan?.eligibility} hasPlan={!!plan} /></>}
               {tab === "validate" && <><h1 className="display text-[28px]">افحص جدولاً</h1><ValidateBox /></>}
               {tab === "admin" && admin && <><h1 className="display flex items-center gap-3 text-[28px]">لوحة مسؤول التسجيل <span className="chip bg-[var(--sr-brand-ink)] text-sm text-white">🛡️ أنت المسؤول</span></h1><AdminPanel /></>}
             </div>
@@ -165,7 +168,8 @@ export default function Home() {
   );
 }
 
-type Tab = "chat" | "plan" | "courses" | "validate" | "admin";
+type Tab = "chat" | "plan" | "courses" | "builder" | "validate" | "admin";
+type OnEdit = (name: string, picks: { code: string; section: string }[]) => void;
 
 function NavItem({ icon, label, active, onClick, locked, hint, badge }: { icon: string; label: string; active: boolean; onClick: () => void; locked?: boolean; hint?: string; badge?: string }) {
   return (
@@ -363,7 +367,7 @@ const SUGGEST = [
   { t: "الإنذار الأكاديمي", d: "متى ينرفع الانذار الأكاديمي؟" },
 ];
 
-function Chat({ setBusy, hasPlan, upload }: { setBusy: (b: boolean) => void; hasPlan: boolean; upload: Upload }) {
+function Chat({ setBusy, hasPlan, upload, onEdit }: { setBusy: (b: boolean) => void; hasPlan: boolean; upload: Upload; onEdit: OnEdit }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -441,7 +445,7 @@ function Chat({ setBusy, hasPlan, upload }: { setBusy: (b: boolean) => void; has
           ) : (
             <div key={i} className="flex gap-3">
               <div className="w-8 shrink-0">{i === msgs.length - 1 && !loading && !inChat && <Mascot mood="happy" size={32} />}</div>
-              <div className="min-w-0 flex-1 pt-1">{m.text ? <p>{m.text}</p> : <Reply r={m.data!} onAttach={hasPlan || inChat ? undefined : () => fileRef.current?.click()} />}</div>
+              <div className="min-w-0 flex-1 pt-1">{m.text ? <p>{m.text}</p> : <Reply r={m.data!} onEdit={onEdit} onAttach={hasPlan || inChat ? undefined : () => fileRef.current?.click()} />}</div>
             </div>
           )))}
           {inChat && (
@@ -479,7 +483,7 @@ function Chat({ setBusy, hasPlan, upload }: { setBusy: (b: boolean) => void; has
   );
 }
 
-function Reply({ r, onAttach }: { r: ChatReply; onAttach?: () => void }) {
+function Reply({ r, onAttach, onEdit }: { r: ChatReply; onAttach?: () => void; onEdit?: OnEdit }) {
   const en = r.understood?.language === "en";
   const t = (x: { ar: string; en: string }) => (en ? x.en : x.ar);
   return (
@@ -497,13 +501,13 @@ function Reply({ r, onAttach }: { r: ChatReply; onAttach?: () => void }) {
         </>
       )}
       {r.explanation?.map((x, i) => <p key={i} className="text-sm">{t(x)}</p>)}
-      {r.schedules?.map((s, i) => <ScheduleCard key={i} s={s} n={i + 1} en={en} />)}
+      {r.schedules?.map((s, i) => <ScheduleCard key={i} s={s} n={i + 1} en={en} onEdit={onEdit} />)}
       {r.type === "schedules" && r.schedules?.length === 0 && <p>{en ? "No valid schedule found with these constraints." : "لم أجد جدولاً صالحاً بهذه الشروط."}</p>}
     </div>
   );
 }
 
-function ScheduleCard({ s, n, en }: { s: Schedule; n: number; en: boolean }) {
+function ScheduleCard({ s, n, en, onEdit }: { s: Schedule; n: number; en: boolean; onEdit?: OnEdit }) {
   const days = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"];
   return (
     <div className="rounded-[var(--sr-radius-xl)] bg-surface p-4">
@@ -514,6 +518,7 @@ function ScheduleCard({ s, n, en }: { s: Schedule; n: number; en: boolean }) {
         <span className="chip bg-[#DCFCE7] text-[#166534]">{en ? "passes all 9 rules" : "يلتزم بالقواعد التسع ✓"}</span>
         {s.unmetPreferences.map((u) => <span key={u} className="chip bg-[#FFF7ED] text-warning">{u}</span>)}
         {s.conditionalCodes.length > 0 && <span className="chip bg-brand-tint text-brand-ink">{en ? "conditional on passing current courses" : "مشروط بنجاحك في مواد تدرسها الآن"}</span>}
+        {onEdit && <button className="btn btn-quiet ms-auto h-8 px-3 text-xs" onClick={() => onEdit(en ? `AI option ${n}` : `اقتراح Cloudee ${n}`, s.sections.map((x) => ({ code: x.code, section: x.section })))}>✏️ {en ? "Edit manually" : "عدّله يدوياً"}</button>}
       </div>
       <table className="w-full text-sm">
         <tbody>

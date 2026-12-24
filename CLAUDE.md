@@ -48,4 +48,5 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - [x] Registrar page: drag & drop, centered upload button, admin frame (decision 008)
 - [x] Landing: no "free" CTA; one button "تسجيل الدخول" or "ادخل" if remembered (decision 009)
 - [x] Site URL without team name → registration-advisor.netlify.app (decision 009)
+- [x] Manual schedule builder: drag & drop, backups, PNG, "edit manually" from chat (decision 011)
 - [ ] Demo rehearsal (`docs/pitch/demo-script.md`) ← next
