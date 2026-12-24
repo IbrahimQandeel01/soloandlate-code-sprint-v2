@@ -42,5 +42,5 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 - [x] Live on Netlify (Git CD from main, plugin @netlify/plugin-nextjs) · [x] Gemini working (fallback: 3.5-flash-lite → 3.1-flash-lite → flash-lite-latest → 3.8-flash)
 - [x] Verified: s1001 2.87/50h, s1002 3.45/79h, report-sample 2.83/110h, s1003 image 1.45/29h probation; no ID leaks
 - [x] Own login (username/email + Google GIS), landing page `/`, tool at `/app`, logo favicon, living mascot (decisions 004–005)
-- [ ] Google client ID: user accepts Google policy, then set `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+- [x] Google sign-in live (client ID in Netlify, app published to production, tested by user)
 - [ ] Demo rehearsal (`docs/pitch/demo-script.md`) ← next
