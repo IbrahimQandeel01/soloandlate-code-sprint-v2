@@ -37,6 +37,9 @@ export async function POST(req: NextRequest) {
   const lang = parsed.language;
   const status = session ? computeStatus(session.plan, data.catalog) : null;
 
+  if (parsed.intent === "chat" && parsed.chat_reply?.trim()) {
+    return NextResponse.json({ type: "chat", understood: parsed, text: parsed.chat_reply.trim() });
+  }
   if (parsed.intent === "question" || parsed.intent === "other") {
     const ctx = status
       ? `GPA ${status.gpa.toFixed(2)}, completed hours ${status.completedHours}, on probation: ${status.onProbation}, max hours ${status.maxHours}`

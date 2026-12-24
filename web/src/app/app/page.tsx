@@ -15,7 +15,7 @@ interface Row { code: string; name: string; catalogName?: string | null; credits
 interface PlanSummary { id: string; status: StudentStatus; eligibility: Eligibility[]; statedGpa?: number; statedHours?: number; term: string }
 interface ChatMsg { role: "me" | "bot"; text?: string; data?: ChatReply }
 interface ChatReply {
-  type: "answer" | "schedules" | "need_plan";
+  type: "answer" | "schedules" | "need_plan" | "chat";
   understood?: { summary_ar: string; summary_en: string; language: "ar" | "en"; intent: string };
   answer?: { found: boolean; answer: string; quotes: { article: string; text: string }[] };
   schedules?: Schedule[];
@@ -407,13 +407,12 @@ function Reply({ r }: { r: ChatReply }) {
   const t = (x: { ar: string; en: string }) => (en ? x.en : x.ar);
   return (
     <div className="flex flex-col gap-3" dir={en ? "ltr" : "rtl"}>
-      {r.understood && <p className="text-muted text-sm">🧠 {en ? "What I understood" : "فهمت طلبك هكذا"}: {en ? r.understood.summary_en : r.understood.summary_ar}</p>}
+      {r.understood && r.type !== "chat" && !(r.answer && !r.answer.found) && <p className="text-muted text-sm">🧠 {en ? "What I understood" : "فهمت طلبك هكذا"}: {en ? r.understood.summary_en : r.understood.summary_ar}</p>}
       {r.text && <p>{r.text}</p>}
       {r.notes?.map((n, i) => <p key={i} className="text-warning">⚠️ {t(n)}</p>)}
       {r.answer && (
         <>
           <p>{r.answer.answer}</p>
-          {!r.answer.found && <p className="text-muted text-sm">{en ? "Not found in the guide — contact the Admissions and Registration Department." : "المعلومة غير موجودة في الدليل — راجع دائرة القبول والتسجيل."}</p>}
           {r.answer.quotes.map((q, i) => (
             <blockquote key={i} className="border-brand border-r-4 pr-3 text-sm" dir="rtl">«{q.text}» <span className="text-faint">— {q.article}</span></blockquote>
           ))}
