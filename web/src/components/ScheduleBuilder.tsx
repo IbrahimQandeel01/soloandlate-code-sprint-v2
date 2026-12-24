@@ -48,7 +48,10 @@ export default function ScheduleBuilder({ eligibility, hasPlan }: { eligibility?
   const [over, setOver] = useState(false);
   const [toast, setToast] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [check, setCheck] = useState<{ violations: Violation[]; missing: string[] } | null>(null);
+  const [check, setCheck] = useState<{ violations: Violation[]; missing: string[]; review?: { status: string; matches: boolean } | null } | null>(null);
+  // Article 18: advisor review requests, one per schedule tab (schedule id → review id).
+  const [reviews, setReviews] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem("sra_reviews") || "{}"); } catch { return {}; } });
+  useEffect(() => { try { localStorage.setItem("sra_reviews", JSON.stringify(reviews)); } catch {} }, [reviews]);
   const [checking, setChecking] = useState(false);
 
   useEffect(() => { fetch("/api/sections").then((r) => r.json()).then(setData).catch(() => setToast("تعذّر تحميل المواد")); }, []);
@@ -123,11 +126,22 @@ export default function ScheduleBuilder({ eligibility, hasPlan }: { eligibility?
     if (!active) return;
     setChecking(true);
     try {
-      const r = await fetch("/api/validate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ picks: active.picks }) });
+      const r = await fetch("/api/validate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ picks: active.picks, reviewId: reviews[active.id] }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       setCheck(j);
     } catch (e) { setToast((e as Error).message || "تعذّر الفحص"); } finally { setChecking(false); }
+  }
+
+  async function askAdvisor() {
+    if (!active) return;
+    try {
+      const r = await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ picks: active.picks }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setReviews((x) => ({ ...x, [active.id]: j.id }));
+      setToast("📨 أُرسل جدولك للمرشد. افحص الجدول لاحقاً لترى الرد.");
+    } catch (e) { setToast((e as Error).message || "تعذّر الإرسال"); }
   }
 
   // Course list (unique codes)
@@ -205,6 +219,7 @@ export default function ScheduleBuilder({ eligibility, hasPlan }: { eligibility?
             {(hours > 0 && hours < 12) && <span className="chip bg-[#FFF7ED] text-warning">أقل من 12 ساعة</span>}
             <div className="ms-auto flex gap-2">
               <button className="btn btn-quiet h-9 px-3 text-sm" disabled={!rows.length || checking} onClick={validate} title={hasPlan ? "" : "ارفع خطتك أولاً"}>{checking ? "جارٍ الفحص…" : "✅ افحص بالقواعد"}</button>
+              <button className="btn btn-quiet h-9 px-3 text-sm" disabled={!rows.length || !hasPlan} onClick={askAdvisor} title="اختياري — مطلوب فقط لأكثر من 18 ساعة (المادة 18)">🧑‍🏫 اطلب مراجعة المرشد</button>
               <button className="btn h-9 px-3 text-sm" disabled={!rows.length} onClick={() => exportPng(active.name, rows, color, clashes, hours, usedDays.length, DAYS, data?.term)}>⬇️ PNG</button>
             </div>
           </div>
@@ -278,6 +293,10 @@ export default function ScheduleBuilder({ eligibility, hasPlan }: { eligibility?
             </table>
           </div>
 
+          {check?.review && (
+            <p className="text-sm">🧑‍🏫 مراجعة المرشد: <b>{check.review.status === "approved" ? "موافَق ✓" : check.review.status === "rejected" ? "مرفوض" : "بانتظار الرد"}</b>
+              {!check.review.matches && " — غيّرت الجدول بعد الطلب، فالموافقة لا تشمله. اطلب مراجعة جديدة."}</p>
+          )}
           {check && (check.violations.length === 0 && check.missing.length === 0 ? (
             <div className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 text-[#166534]"><b>✓ الجدول صالح</b> — يلتزم بكل قواعد الدليل.</div>
           ) : (

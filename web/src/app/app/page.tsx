@@ -159,7 +159,7 @@ export default function Home() {
               {tab === "courses" && (plan ? <><h1 className="display text-[28px]">المواد</h1><Courses plan={plan} /></> : <CoursesLocked onPick={(f) => { pick(f); go("plan"); }} />)}
               {tab === "builder" && <><div><h1 className="display text-[28px]">صمّم جدولك بنفسك</h1><p className="text-muted mt-1">اسحب المواد إلى الجدول، جرّب أكثر من جدول احتياطي، ونزّل كل واحد صورة PNG.</p></div><ScheduleBuilder eligibility={plan?.eligibility} hasPlan={!!plan} /></>}
               {tab === "validate" && <><h1 className="display text-[28px]">افحص جدولاً</h1><ValidateBox /></>}
-              {tab === "admin" && admin && <><h1 className="display flex items-center gap-3 text-[28px]">لوحة مسؤول التسجيل <span className="chip bg-[var(--sr-brand-ink)] text-sm text-white">🛡️ أنت المسؤول</span></h1><AdminPanel /></>}
+              {tab === "admin" && admin && <><h1 className="display flex items-center gap-3 text-[28px]">لوحة مسؤول التسجيل <span className="chip bg-[var(--sr-brand-ink)] text-sm text-white">🛡️ أنت المسؤول</span></h1><AdminPanel /><AdvisorReviews /></>}
             </div>
           </main>
         )}
@@ -719,6 +719,36 @@ function AdminPanel() {
           {msg.ok ? "✓ " : "✕ "}{msg.text}
         </div>
       )}
+    </section>
+  );
+}
+
+// Article 18: the advisor sees only schedules students chose to send (no names, no IDs).
+function AdvisorReviews() {
+  const [list, setList] = useState<{ id: string; picks: { code: string; section: string }[]; hours: number; gpa: number; completedHours: number; status: string; createdAt: string }[]>([]);
+  const load = () => fetch("/api/review").then((r) => r.json()).then((j) => setList(j.reviews ?? [])).catch(() => {});
+  useEffect(() => { load(); }, []);
+  async function decide(id: string, status: "approved" | "rejected") {
+    await fetch("/api/review", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status }) });
+    load();
+  }
+  return (
+    <section className="card flex flex-col gap-3 p-6">
+      <div className="flex items-center gap-2"><h2 className="display flex-1 text-xl">🧑‍🏫 طلبات مراجعة المرشد</h2><button className="btn btn-quiet h-8 px-3 text-sm" onClick={load}>تحديث</button></div>
+      <p className="text-muted text-sm">تظهر هنا فقط الجداول التي أرسلها الطالب بنفسه، بلا اسم ولا رقم جامعي (المادة 18). الموافقة لازمة فقط لأكثر من 18 ساعة، وبمعدل 3.0 أو أكثر (المادة 4).</p>
+      {!list.length && <p className="text-faint text-sm">لا توجد طلبات.</p>}
+      {list.map((r) => (
+        <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--sr-line,#e5e7eb)] p-3 text-sm">
+          <span className="chip bg-brand">{r.hours} ساعة</span>
+          <span className="chip bg-[var(--sr-surface)]">المعدل {r.gpa.toFixed(2)}</span>
+          <span className="chip bg-[var(--sr-surface)]">أنجز {r.completedHours} ساعة</span>
+          <span className="flex-1 font-mono text-xs">{r.picks.map((p) => `${p.code}/${p.section}`).join(" · ")}</span>
+          {r.status === "pending" ? (<>
+            <button className="btn h-8 px-3 text-sm" onClick={() => decide(r.id, "approved")}>موافقة</button>
+            <button className="btn btn-quiet h-8 px-3 text-sm" onClick={() => decide(r.id, "rejected")}>رفض</button>
+          </>) : <b>{r.status === "approved" ? "✓ موافَق" : "✗ مرفوض"}</b>}
+        </div>
+      ))}
     </section>
   );
 }
