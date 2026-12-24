@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getUser } from "@/lib/server/auth";
+import { getUser, isAdmin } from "@/lib/server/auth";
 
 export async function GET() {
-  return NextResponse.json({ user: await getUser() });
+  const user = await getUser();
+  return NextResponse.json({ user, isAdmin: isAdmin(user) });
 }

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { loadSemester, resetSemester, saveSemester } from "@/lib/server/semester";
+import { getUser, isAdmin } from "@/lib/server/auth";
 
-// J1: registrar uploads catalog + timetable (multipart). Protected by ADMIN_CODE when set.
+// J1: registrar uploads catalog + timetable (multipart). Admin accounts only.
 export async function GET() {
   const d = await loadSemester();
   return NextResponse.json({
@@ -14,11 +15,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const form = await req.formData();
-  const code = process.env.ADMIN_CODE;
-  if (code && form.get("adminCode") !== code) {
-    return NextResponse.json({ ok: false, errors: ["رمز المسؤول غير صحيح / Wrong admin code"] }, { status: 401 });
+  // Only registrar accounts may replace semester data.
+  if (!isAdmin(await getUser())) {
+    return NextResponse.json({ ok: false, errors: ["هذه الصفحة لمسؤول التسجيل فقط / Admins only"] }, { status: 403 });
   }
+  const form = await req.formData();
   if (form.get("reset") === "1") {
     await resetSemester();
     return NextResponse.json({ ok: true, reset: true });

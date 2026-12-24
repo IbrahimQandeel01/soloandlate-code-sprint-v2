@@ -42,6 +42,8 @@ export default function Home() {
   const [meta, setMeta] = useState<{ statedGpa: number | null; statedHours: number | null; planHours: number | null }>({ statedGpa: null, statedHours: null, planHours: null });
   const [plan, setPlan] = useState<PlanSummary | null>(null);
   const [chatKey, setChatKey] = useState(0);
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((j) => setAdmin(!!j.isAdmin)).catch(() => {}); }, []);
 
   useEffect(() => {
     fetch("/api/plan").then(async (r) => r.ok && setPlan(await r.json()));
@@ -100,7 +102,7 @@ export default function Home() {
         <NavItem icon="📄" label={plan ? "خطتي ووضعي" : "ارفع خطتي"} active={tab === "plan"} onClick={() => go("plan")} badge={plan ? "✓" : undefined} />
         <NavItem icon="📚" label="المواد المتاحة" active={tab === "courses"} onClick={() => go("courses")} disabled={!plan} hint="ارفع خطتك أولاً" />
         <NavItem icon="✅" label="افحص جدولاً" active={tab === "validate"} onClick={() => go("validate")} />
-        <NavItem icon="⚙️" label="مسؤول التسجيل" active={tab === "admin"} onClick={() => go("admin")} />
+        {admin && <NavItem icon="⚙️" label="مسؤول التسجيل" active={tab === "admin"} onClick={() => go("admin")} />}
         <div className="mt-auto flex flex-col gap-2">
           <InstallButton className="btn btn-quiet w-full justify-center" />
           <p className="text-faint px-2 text-[11px] leading-relaxed">اقتراحات فقط، ليست تسجيلاً · <Link className="underline" href="/privacy">الخصوصية</Link></p>
@@ -142,9 +144,9 @@ export default function Home() {
                   {plan && <PlanStatus plan={plan} onDelete={deletePlan} onAsk={() => go("chat")} />}
                 </>
               )}
-              {tab === "courses" && plan && <><h1 className="display text-[28px]">المواد المتاحة لك</h1><Courses plan={plan} /></>}
-              {tab === "validate" && <><h1 className="display text-[28px]">افحص جدولاً كتبته بنفسك</h1><ValidateBox /></>}
-              {tab === "admin" && <><h1 className="display text-[28px]">لمسؤول التسجيل</h1><AdminPanel /></>}
+              {tab === "courses" && plan && <><h1 className="display text-[28px]">المواد</h1><Courses plan={plan} /></>}
+              {tab === "validate" && <><h1 className="display text-[28px]">افحص جدولاً</h1><ValidateBox /></>}
+              {tab === "admin" && admin && <><h1 className="display text-[28px]">لمسؤول التسجيل</h1><AdminPanel /></>}
             </div>
           </main>
         )}
@@ -260,30 +262,67 @@ function PlanStatus({ plan, onDelete, onAsk }: { plan: PlanSummary; onDelete: ()
 }
 
 function Courses({ plan }: { plan: PlanSummary }) {
-  const allowed = plan.eligibility.filter((e) => e.allowed);
-  const blocked = plan.eligibility.filter((e) => !e.allowed);
+  const [filter, setFilter] = useState<"all" | "ok" | "no">("ok");
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<"name" | "credits" | "difficulty">("name");
+  const [open, setOpen] = useState<string | null>(null);
+  const okN = plan.eligibility.filter((e) => e.allowed).length;
+  const list = plan.eligibility
+    .filter((e) => (filter === "all" ? true : filter === "ok" ? e.allowed : !e.allowed))
+    .filter((e) => !q.trim() || (e.name + " " + e.code).toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name, "ar") : sort === "credits" ? b.credits - a.credits : b.difficulty - a.difficulty));
+  const tabs: [typeof filter, string, number][] = [["ok", "مسموحة", okN], ["no", "ممنوعة", plan.eligibility.length - okN], ["all", "الكل", plan.eligibility.length]];
   return (
-      <section className="card flex flex-col gap-3">
-        <h2 className="font-semibold">مسموحة ({allowed.length}) · ممنوعة ({blocked.length})</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          {[["✅ مسموحة", allowed], ["⛔ ممنوعة", blocked]].map(([title, list]) => (
-            <div key={title as string} className="flex max-h-[520px] flex-col gap-2 overflow-auto">
-              <div className="text-sm font-semibold">{title as string}</div>
-              {(list as Eligibility[]).map((e) => (
-                <details key={e.code} className="rounded-[var(--sr-radius-md)] bg-white p-3 text-sm" style={{ boxShadow: "var(--sr-ring)" }}>
-                  <summary className="cursor-pointer">
-                    <b>{e.name}</b> <span className="text-faint">{e.code} · {e.credits} س · صعوبة {e.difficulty}</span>
-                    {e.conditional && <span className="chip mr-2 bg-brand-tint text-brand-ink">مشروط بالنجاح</span>}
-                  </summary>
-                  <ul className="mt-2 list-disc pr-5 text-muted">
-                    {e.reasons.map((r, i) => <li key={i}>{r.ar} <span className="text-faint">({r.article})</span></li>)}
-                  </ul>
-                </details>
-              ))}
-            </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-full bg-[var(--sr-surface)] p-1" role="tablist">
+          {tabs.map(([k, label, n]) => (
+            <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}
+              className={`rounded-full px-4 py-1.5 text-sm transition ${filter === k ? "bg-white font-semibold shadow-sm" : "text-muted hover:text-ink"}`}>
+              {label} <span className="text-faint">{n}</span>
+            </button>
           ))}
         </div>
-      </section>
+        <input className="input h-10 max-w-[260px] flex-1" placeholder="🔍 ابحث باسم المادة أو رقمها" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input h-10 w-auto" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="ترتيب">
+          <option value="name">ترتيب: الاسم</option>
+          <option value="credits">ترتيب: الساعات</option>
+          <option value="difficulty">ترتيب: الصعوبة</option>
+        </select>
+      </div>
+      {list.length === 0 && <p className="text-muted py-10 text-center">لا توجد مواد مطابقة.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {list.map((e) => {
+          const isOpen = open === e.code;
+          return (
+            <button key={e.code} onClick={() => setOpen(isOpen ? null : e.code)}
+              className={`flex flex-col gap-2 rounded-2xl border bg-white p-4 text-right transition hover:shadow-sm ${e.allowed ? "border-[var(--sr-line,#e5e7eb)]" : "border-[#FECACA]"}`}>
+              <div className="flex items-start gap-2">
+                <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${e.allowed ? "bg-[#22C55E]" : "bg-[#EF4444]"}`} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold">{e.name}</div>
+                  <div className="text-faint text-xs" dir="ltr" style={{ textAlign: "right" }}>{e.code}</div>
+                </div>
+                <span className="chip shrink-0 bg-[var(--sr-surface)] text-xs">{e.credits} س</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-muted">الصعوبة</span>
+                <span className="flex gap-0.5" aria-label={`صعوبة ${e.difficulty} من 5`}>
+                  {[1, 2, 3, 4, 5].map((i) => <span key={i} className={`h-1.5 w-4 rounded-full ${i <= e.difficulty ? (e.difficulty >= 4 ? "bg-[#F59E0B]" : "bg-[var(--sr-brand)]") : "bg-[#E5E7EB]"}`} />)}
+                </span>
+                {e.conditional && <span className="chip bg-brand-tint text-brand-ink">مشروط بالنجاح</span>}
+              </div>
+              {!e.allowed && !isOpen && e.reasons[0] && <p className="text-danger line-clamp-1 text-xs">{e.reasons[0].ar}</p>}
+              {isOpen && (
+                <ul className="flex flex-col gap-1 border-t border-[var(--sr-line,#e5e7eb)] pt-2 text-sm">
+                  {e.reasons.map((r, i) => <li key={i} className="text-muted">• {r.ar} <span className="text-faint text-xs">({r.article})</span></li>)}
+                </ul>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -417,23 +456,56 @@ function ScheduleCard({ s, n, en }: { s: Schedule; n: number; en: boolean }) {
 function ValidateBox() {
   const [text, setText] = useState("1910011100:1, 1910011100:2, 1910011101:4, 151002240:1");
   const [res, setRes] = useState<{ violations: Violation[]; missing: string[] } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const picks = text.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).map((x) => { const [code, section] = x.split(/[:/ ]/); return { code, section: section || "1" }; });
   async function check() {
-    const picks = text.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).map((x) => { const [code, section] = x.split(/[:/ ]/); return { code, section: section || "1" }; });
-    setRes(await post("/api/validate", { picks }));
+    setLoading(true);
+    try { setRes(await post("/api/validate", { picks })); } finally { setLoading(false); }
   }
   return (
-    <section className="card flex flex-col gap-3">
-            <p className="text-muted text-sm">اكتب «رقم المادة:الشعبة» مفصولة بفواصل.</p>
-      <div className="flex gap-2">
-        <input className="input" dir="ltr" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn" onClick={check}>افحص</button>
-      </div>
-      {res && (res.violations.length === 0 ? <p className="text-success">✓ الجدول صالح ويلتزم بالقواعد التسع.</p> : (
-        <ul className="flex flex-col gap-2 text-sm">
-          {res.violations.map((v, i) => <li key={i} className="rounded-[var(--sr-radius-md)] bg-white p-3" style={{ boxShadow: "var(--sr-ring)" }}><b className="text-danger">{v.rule}</b> {v.message_ar} <span className="text-faint">({v.article})</span></li>)}
-        </ul>
+    <div className="flex flex-col gap-4">
+      <section className="card flex flex-col gap-3">
+        <label className="text-sm font-semibold" htmlFor="picks">المواد والشُّعب</label>
+        <textarea id="picks" dir="ltr" rows={2} className="input min-h-[72px] resize-y py-3 font-mono text-sm" value={text} onChange={(e) => { setText(e.target.value); setRes(null); }} />
+        <p className="text-faint text-xs">الصيغة: رقم المادة:الشعبة، مفصولة بفواصل</p>
+        {picks.length > 0 && (
+          <div className="flex flex-wrap gap-2" dir="ltr">
+            {picks.map((p, i) => <span key={i} className="chip bg-white text-xs" style={{ boxShadow: "var(--sr-ring)" }}>{p.code} · <b>ش{p.section}</b></span>)}
+          </div>
+        )}
+        <button className="btn self-start" onClick={check} disabled={loading || picks.length === 0}>{loading ? "جارٍ الفحص…" : "افحص الجدول"}</button>
+      </section>
+      {res && (res.violations.length === 0 && res.missing.length === 0 ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-5">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#22C55E] text-lg text-white">✓</span>
+          <div><b className="text-[#166534]">الجدول صالح</b><div className="text-sm text-[#166534]">يلتزم بكل قواعد الدليل.</div></div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-[#EF4444] text-lg text-white">!</span>
+            <b className="text-[#991B1B]">{res.violations.length + res.missing.length} {res.violations.length + res.missing.length === 1 ? "مشكلة" : "مشاكل"} في الجدول</b>
+          </div>
+          {res.missing.length > 0 && (
+            <div className="rounded-2xl border border-[var(--sr-line,#e5e7eb)] bg-white p-4 text-sm">
+              <b>غير موجودة في جدول الفصل:</b> <span dir="ltr">{res.missing.join("، ")}</span>
+            </div>
+          )}
+          {res.violations.map((v, i) => (
+            <div key={i} className="flex gap-3 rounded-2xl border border-[var(--sr-line,#e5e7eb)] bg-white p-4">
+              <span className="mt-0.5 h-full w-1 shrink-0 self-stretch rounded-full bg-[#EF4444]" />
+              <div className="flex-1">
+                <p className="leading-relaxed">{v.message_ar}</p>
+                <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                  <span className="chip bg-[var(--sr-surface)]">📖 {v.article}</span>
+                  {v.codes.map((c) => <span key={c} className="chip bg-[var(--sr-surface)]" dir="ltr">{c}</span>)}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       ))}
-    </section>
+    </div>
   );
 }
 
@@ -456,7 +528,6 @@ function AdminPanel() {
       <form onSubmit={upload} className="mt-3 grid gap-3 md:grid-cols-2">
         <label className="text-sm">دليل المساقات (CSV)<input name="catalog" type="file" accept=".csv,text/csv" className="input pt-2" required /></label>
         <label className="text-sm">جدول الفصل (CSV)<input name="timetable" type="file" accept=".csv,text/csv" className="input pt-2" required /></label>
-        <input name="adminCode" className="input" placeholder="رمز المسؤول" />
         <button className="btn">رفع وفحص</button>
       </form>
       {msg && <p className="mt-2 text-sm">{msg}</p>}

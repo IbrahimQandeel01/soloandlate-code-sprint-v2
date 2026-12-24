@@ -47,3 +47,7 @@ export async function getUser(): Promise<AppUser | null> {
 }
 
 export async function clearUser() { (await cookies()).delete(COOKIE); }
+
+/** Registrar accounts (user ids). Override with ADMIN_USER_IDS (comma-separated). */
+const ADMIN_IDS = (process.env.ADMIN_USER_IDS ?? "43f6c68a-b106-4709-8490-e41b4d73c13d").split(",").map((s) => s.trim()).filter(Boolean);
+export const isAdmin = (u: AppUser | null) => !!u && ADMIN_IDS.includes(u.id);
