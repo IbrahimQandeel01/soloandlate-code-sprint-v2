@@ -236,7 +236,7 @@ export default function Landing() {
         {/* CTA */}
         <section className="lp-wrap lp-sec">
           <div className="lp-cta">
-            <Mascot mood="celebrate" size={140} />
+            <div className="grid place-items-center rounded-full bg-white" style={{ width: 176, height: 176, boxShadow: "0 8px 24px rgba(0,0,0,0.08)" }}><Mascot mood="celebrate" size={140} /></div>
             <h2 className="display lp-h2 mt-2">جاهز لجدول بلا أخطاء؟</h2>
             <p className="mt-2">مجاني بالكامل. دقيقتان فقط.</p>
             <div className="flex flex-wrap gap-3 mt-6 justify-center">
