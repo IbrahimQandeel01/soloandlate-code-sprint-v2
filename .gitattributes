@@ -1,0 +1,6 @@
+# GitHub language stats: count our app code, skip originals and data
+*.ts  linguist-detectable linguist-language=TypeScript
+*.tsx linguist-detectable linguist-language=TSX
+challenge/** linguist-vendored
+data/**      linguist-vendored
+media/**     linguist-vendored
