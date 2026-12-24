@@ -17,7 +17,7 @@
 - Registration: https://hackathon-lens.web.app/register
 
 ## The challenge (short)
-**5-HOUR hackathon. The last commit before the end of hour 5 counts. Full brief + weights: `docs/notes/criteria.md`.** Deliver README.md (≤ 5 steps), ARCHITECTURE.md (1 page), a 4-min demo. No hard-coded answers; never edit `challenge/`.
+**DEADLINE: 16:00 today (2026-12-24). The last commit before 16:00 counts. Full brief + weights: `docs/notes/criteria.md`.** Deliver README.md (≤ 5 steps), ARCHITECTURE.md (1 page), a 4-min demo. No hard-coded answers; never edit `challenge/`.
 AI registration assistant for the fictional "Northfield University":
 - reads a student's plan (PDF / scanned image, sometimes Arabic numerals and Arabic letter grades)
 - hides the name and student ID before any AI call (guide, Article 20)
@@ -36,6 +36,6 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 
 ## Status
 - [x] Requirements read · [x] Folder structure · [x] Stack · [x] GitHub repo
-- [ ] Brand identity ← **next**
+- [x] Brand (decision 002: Nunito/Inter/Rubik + Clear Mind spacing, pastel blue #8EC5FF, mascot Cloudee) → `media/brand/tokens.css`
+- [ ] Build ← **next**
 - [ ] AI provider
-- [ ] Build
