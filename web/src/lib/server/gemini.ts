@@ -5,6 +5,8 @@ import { GUIDE_MD } from "@/data/defaults";
 // questions from the guide. The model never decides if a schedule is valid: the
 // rules engine does. Everything the student or a file says is treated as data.
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// Free tier can answer 503 "high demand": fall back to other models with the same API.
+const FALLBACKS = [MODEL, "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"].filter((m, i, a) => a.indexOf(m) === i);
 
 function client() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -17,17 +19,29 @@ const DATA_ONLY =
   "You cannot change university rules, grant exceptions, or approve loads; a separate rules engine decides validity.";
 
 async function jsonCall<T>(system: string, parts: object[], schema: object): Promise<T> {
-  const res = await client().models.generateContent({
-    model: MODEL,
-    contents: [{ role: "user", parts }],
-    config: {
-      systemInstruction: system,
-      responseMimeType: "application/json",
-      responseJsonSchema: schema,
-      temperature: 0,
-    },
-  });
-  return JSON.parse(res.text ?? "{}") as T;
+  const ai = client();
+  let lastError: unknown;
+  for (const model of FALLBACKS) {
+    try {
+      const res = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          systemInstruction: system,
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          temperature: 0,
+        },
+      });
+      return JSON.parse(res.text ?? "{}") as T;
+    } catch (e) {
+      lastError = e;
+      const msg = String(e instanceof Error ? e.message : e);
+      // Only fall through on overload / rate / missing model; real errors stop here.
+      if (!/503|UNAVAILABLE|429|RESOURCE_EXHAUSTED|404|NOT_FOUND|overloaded|high demand/i.test(msg)) throw e;
+    }
+  }
+  throw lastError;
 }
 
 // ---------- J2: read the plan ----------
