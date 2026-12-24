@@ -221,18 +221,19 @@ function ReviewRows({ rows, setRows, sent, busy, confirm }: { rows: Row[]; setRo
 }
 
 function StatusCards({ s, plan }: { s: StudentStatus; plan: PlanSummary }) {
-  const items = [
-    ["المعدل التراكمي", s.gpa.toFixed(2) + (plan.statedGpa ? ` (الورقة: ${plan.statedGpa})` : "")],
-    ["الساعات المنجزة", String(s.completedHours) + (plan.statedHours ? ` (الورقة: ${plan.statedHours})` : "")],
+  const items: [string, string, string?][] = [
+    ["المعدل التراكمي", s.gpa.toFixed(2), plan.statedGpa ? `الورقة: ${plan.statedGpa}` : undefined],
+    ["الساعات المنجزة", String(s.completedHours), plan.statedHours ? `الورقة: ${plan.statedHours}` : undefined],
     ["الحد الأقصى هذا الفصل", `${s.maxHours} ساعة`],
     ["المواد الصعبة المسموحة", String(s.maxHard)],
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {items.map(([k, v]) => (
-        <div key={k} className="rounded-[var(--sr-radius-xl)] bg-white p-4" style={{ boxShadow: "var(--sr-ring)" }}>
-          <div className="text-muted text-xs">{k}</div>
-          <div className="display text-[22px]">{v}</div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {items.map(([k, v, sub]) => (
+        <div key={k} className="min-w-0 rounded-[var(--sr-radius-xl)] bg-white p-4" style={{ boxShadow: "var(--sr-ring)" }}>
+          <div className="text-muted truncate text-xs">{k}</div>
+          <div className="display whitespace-nowrap text-[26px] leading-tight">{v}</div>
+          {sub && <div className="text-faint whitespace-nowrap text-xs">{sub}</div>}
         </div>
       ))}
       {s.onProbation && <div className="col-span-full rounded-[var(--sr-radius-lg)] bg-[#FEF2F2] p-3 text-sm text-danger">أنت تحت الإنذار الأكاديمي (المعدل أقل من 2.0): حتى 12 ساعة ومادة صعبة واحدة فقط — المادتان 5 و11.</div>}
