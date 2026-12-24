@@ -12,8 +12,12 @@
 
 ## Team
 - Name: **SoloAndLate** (one person, joined late).
+- Repo (PRIVATE, keep private all contest): https://github.com/IbrahimQandeel01/soloandlate-code-sprint-v2 — branch `main`
+- Event account `hackathonjo2026` is a collaborator. Hackathon Lens reads branches/commits/PRs; code excerpts go to OpenAI for judging → never commit secrets or real student data.
+- Registration: https://hackathon-lens.web.app/register
 
 ## The challenge (short)
+**5-HOUR hackathon. The last commit before the end of hour 5 counts. Full brief + weights: `docs/notes/criteria.md`.** Deliver README.md (≤ 5 steps), ARCHITECTURE.md (1 page), a 4-min demo. No hard-coded answers; never edit `challenge/`.
 AI registration assistant for the fictional "Northfield University":
 - reads a student's plan (PDF / scanned image, sometimes Arabic numerals and Arabic letter grades)
 - hides the name and student ID before any AI call (guide, Article 20)
@@ -31,7 +35,7 @@ Key rules: load 12–18 hours; up to 21 with advisor approval if GPA ≥ 3.0; GP
 `challenge/` originals · `web/` app · `supabase/` migrations · `ai/` prompts + evals · `data/` cleaned data · `scripts/` helpers · `docs/` decisions, notes, pitch · `media/` brand, images, video
 
 ## Status
-- [x] Requirements read · [x] Folder structure · [x] Stack
+- [x] Requirements read · [x] Folder structure · [x] Stack · [x] GitHub repo
 - [ ] Brand identity ← **next**
 - [ ] AI provider
 - [ ] Build
