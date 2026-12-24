@@ -283,8 +283,8 @@ function Courses({ plan }: { plan: PlanSummary }) {
             </button>
           ))}
         </div>
-        <input className="input h-10 max-w-[260px] flex-1" placeholder="🔍 ابحث باسم المادة أو رقمها" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input h-10 w-auto" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="ترتيب">
+        <input className="input h-10 flex-1" style={{ maxWidth: 280 }} placeholder="🔍 ابحث باسم المادة أو رقمها" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input h-10" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="ترتيب">
           <option value="name">ترتيب: الاسم</option>
           <option value="credits">ترتيب: الساعات</option>
           <option value="difficulty">ترتيب: الصعوبة</option>
